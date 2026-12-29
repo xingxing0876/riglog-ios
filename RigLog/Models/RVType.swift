@@ -7,6 +7,7 @@ enum RVType: String, CaseIterable, Codable, Identifiable, Sendable {
     case travelTrailer = "Travel Trailer"
     case fifthWheel = "Fifth Wheel"
     case popUpTruckCamper = "Pop-Up / Truck Camper"
+    case towVehicle = "Tow Vehicle / Toad"
 
     var id: String { rawValue }
 
@@ -18,6 +19,7 @@ enum RVType: String, CaseIterable, Codable, Identifiable, Sendable {
         case .travelTrailer: return "truck.box.fill"
         case .fifthWheel: return "shippingbox.fill"
         case .popUpTruckCamper: return "tent.fill"
+        case .towVehicle: return "car.fill"
         }
     }
 }

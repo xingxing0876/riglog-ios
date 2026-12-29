@@ -27,14 +27,31 @@ enum PDFExportService {
             } else {
                 drawTableHeader(at: &cursorY)
                 for record in records {
-                    let rowHeight = heightForRecord(record)
-                    if cursorY + rowHeight > pageRect.height - margin - footerHeight {
-                        finishPage(pageIndex: pageIndex, watermarked: payload.watermarked)
-                        pageIndex += 1
-                        cursorY = beginPage(context: context, payload: payload, pageIndex: pageIndex, includeSummary: false, summary: summary, recordCount: records.count)
-                        drawTableHeader(at: &cursorY)
-                    }
-                    drawRecord(record, unit: payload.vehicle.distanceUnit, at: &cursorY, rowHeight: rowHeight)
+                    var remainingNotes = record.notes
+                    var isContinuation = false
+                    repeat {
+                        let slice = recordSlice(record, notes: remainingNotes, continuation: isContinuation)
+                        var rowHeight = heightForRecord(slice)
+                        let pageBottom = pageRect.height - margin - footerHeight
+                        if cursorY + rowHeight > pageBottom {
+                            finishPage(pageIndex: pageIndex, watermarked: payload.watermarked)
+                            pageIndex += 1
+                            cursorY = beginPage(context: context, payload: payload, pageIndex: pageIndex, includeSummary: false, summary: summary, recordCount: records.count)
+                            drawTableHeader(at: &cursorY)
+                        }
+                        let available = pageBottom - cursorY
+                        if rowHeight > available {
+                            let fitted = fittedNotes(remainingNotes, maxHeight: max(22, available - 10))
+                            remainingNotes = String(remainingNotes.dropFirst(fitted.count)).trimmingCharacters(in: .newlines)
+                            let fittedSlice = recordSlice(record, notes: fitted, continuation: isContinuation)
+                            rowHeight = heightForRecord(fittedSlice)
+                            drawRecord(fittedSlice, unit: payload.vehicle.distanceUnit, at: &cursorY, rowHeight: rowHeight)
+                            isContinuation = true
+                        } else {
+                            drawRecord(slice, unit: payload.vehicle.distanceUnit, at: &cursorY, rowHeight: rowHeight)
+                            remainingNotes = ""
+                        }
+                    } while !remainingNotes.isEmpty
                 }
             }
 
@@ -123,13 +140,23 @@ enum PDFExportService {
             range = "No dated records"
         }
 
-        let box = CGRect(x: margin, y: startY, width: pageRect.width - margin * 2, height: 52)
+        let spendLabel: String
+        if summary.hasMixedCurrencies {
+            spendLabel = summary.totalsByCurrency
+                .map { RigLogFormatters.currency($0.allTimeTotal, code: $0.currencyCode) }
+                .joined(separator: " · ")
+        } else {
+            spendLabel = RigLogFormatters.currency(summary.allTimeTotal, code: summary.currencyCode)
+        }
+
+        let boxHeight: CGFloat = summary.hasMixedCurrencies ? 68 : 52
+        let box = CGRect(x: margin, y: startY, width: pageRect.width - margin * 2, height: boxHeight)
         UIColor(white: 0.95, alpha: 1).setFill()
         UIBezierPath(roundedRect: box, cornerRadius: 6).fill()
 
         let items = [
             ("Records", "\(recordCount)"),
-            ("Total Spend", RigLogFormatters.currency(summary.allTimeTotal, code: summary.currencyCode)),
+            ("Total Spend", spendLabel),
             ("Date Range", range)
         ]
         let columnWidth = box.width / 3
@@ -139,7 +166,7 @@ enum PDFExportService {
                 .font: UIFont.systemFont(ofSize: 9, weight: .medium),
                 .foregroundColor: UIColor.darkGray
             ])
-            item.1.draw(in: CGRect(x: x, y: box.minY + 22, width: columnWidth - 16, height: 22), withAttributes: [
+            item.1.draw(in: CGRect(x: x, y: box.minY + 22, width: columnWidth - 16, height: boxHeight - 28), withAttributes: [
                 .font: UIFont.systemFont(ofSize: 11, weight: .semibold),
                 .foregroundColor: UIColor.black
             ])
@@ -199,16 +226,63 @@ enum PDFExportService {
         y += rowHeight
     }
 
+    private static func recordSlice(
+        _ record: MaintenanceRecord,
+        notes: String,
+        continuation: Bool
+    ) -> MaintenanceRecord {
+        MaintenanceRecord(
+            id: record.id,
+            title: continuation ? "\(record.title) (continued)" : record.title,
+            category: record.category,
+            serviceDate: record.serviceDate,
+            odometerAtService: record.odometerAtService,
+            generatorHoursAtService: record.generatorHoursAtService,
+            cost: record.cost,
+            currencyCode: record.currencyCode,
+            isDIY: record.isDIY,
+            serviceProvider: record.serviceProvider,
+            notes: notes,
+            vehicle: record.vehicle
+        )
+    }
+
+    private static func fittedNotes(_ notes: String, maxHeight: CGFloat) -> String {
+        let width = columnWidths()[6] - 6
+        let font = UIFont.systemFont(ofSize: 8)
+        if notes.isEmpty { return notes }
+        var low = 1
+        var high = notes.count
+        var best = String(notes.prefix(1))
+        while low <= high {
+            let mid = (low + high) / 2
+            let candidate = String(notes.prefix(mid))
+            let height = (candidate as NSString).boundingRect(
+                with: CGSize(width: width, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin, .usesFontLeading],
+                attributes: [.font: font],
+                context: nil
+            ).height
+            if height <= maxHeight {
+                best = candidate
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        return best
+    }
+
     private static func heightForRecord(_ record: MaintenanceRecord) -> CGFloat {
         let notesWidth = columnWidths()[6] - 6
         let notesHeight = (record.notes as NSString).boundingRect(
-            with: CGSize(width: notesWidth, height: 80),
+            with: CGSize(width: notesWidth, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             attributes: [.font: UIFont.systemFont(ofSize: 8)],
             context: nil
         ).height
         let titleHeight = (record.title as NSString).boundingRect(
-            with: CGSize(width: columnWidths()[2] - 6, height: 40),
+            with: CGSize(width: columnWidths()[2] - 6, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             attributes: [.font: UIFont.systemFont(ofSize: 8)],
             context: nil

@@ -55,7 +55,7 @@ SERVICE LOGBOOK
 
 REMINDERS THAT MATCH HOW RVs ARE USED
 • Set the next due date, due mileage, or both
-• Repeat by months, miles, or both
+• Repeat by months, miles/km, or both
 • Dashboard highlights Overdue, Due Soon, and Upcoming work
 • Mark a task complete, optionally save the service record, and RigLog advances the next due date or mileage
 • Local notifications stay on your device
@@ -96,7 +96,7 @@ The app stores the information you enter so it can function:
 - Maintenance reminders
 - Rig Binder documents, including titles, categories, reference numbers, expiration dates, notes, and optional photo or PDF attachments
 - Trip and seasonal checklists and item completion state
-- App preferences such as the default distance unit
+- App preferences such as the default distance unit and default currency
 - A lightweight widget snapshot used only to display the next maintenance task
 
 This information remains in the app’s on-device database and, for the widget, in an App Group container on the same device.

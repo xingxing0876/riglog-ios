@@ -74,7 +74,31 @@ final class SpendingSummaryTests: XCTestCase {
         )
         XCTAssertTrue(summary.hasMixedCurrencies)
         XCTAssertEqual(summary.currencyCode, "USD")
-        XCTAssertEqual(summary.allTimeTotal, 125, accuracy: 0.001)
+        XCTAssertEqual(summary.allTimeTotal, 100, accuracy: 0.001)
+        XCTAssertEqual(summary.totalsByCurrency.count, 2)
+        XCTAssertEqual(summary.totalsByCurrency[0].currencyCode, "USD")
+        XCTAssertEqual(summary.totalsByCurrency[0].allTimeTotal, 100, accuracy: 0.001)
+        XCTAssertEqual(summary.totalsByCurrency[1].currencyCode, "CAD")
+        XCTAssertEqual(summary.totalsByCurrency[1].allTimeTotal, 25, accuracy: 0.001)
+    }
+
+    func testMixedCurrencyBreakdownDoesNotCombineUnlikeCurrencies() {
+        let lines = [
+            SpendingLine(date: date(2026, 1, 4), cost: 10, currencyCode: "CAD"),
+            SpendingLine(date: date(2026, 2, 4), cost: 40, currencyCode: "EUR"),
+            SpendingLine(date: date(2026, 3, 4), cost: 15, currencyCode: "CAD")
+        ]
+        let summary = SpendingSummaryCalculator.summarize(
+            lines: lines,
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertTrue(summary.hasMixedCurrencies)
+        XCTAssertEqual(summary.currencyCode, "EUR")
+        XCTAssertEqual(summary.allTimeTotal, 40, accuracy: 0.001)
+        XCTAssertEqual(summary.totalsByCurrency.map(\.currencyCode), ["EUR", "CAD"])
+        XCTAssertEqual(summary.totalsByCurrency[1].allTimeTotal, 25, accuracy: 0.001)
+        XCTAssertEqual(summary.annualTotal, 40, accuracy: 0.001)
     }
 
     private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {

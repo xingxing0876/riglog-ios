@@ -72,6 +72,7 @@ struct OdometerUpdateSheet: View {
                     Button("Save") { save() }
                 }
             }
+            .rigLogKeyboardDismiss()
             .onAppear {
                 odometerText = String(format: "%.0f", vehicle.currentOdometer)
                 generatorHoursText = String(format: "%.1f", vehicle.generatorHours)

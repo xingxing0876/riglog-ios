@@ -44,15 +44,24 @@ final class StoreManager {
     }
 
     func refresh() async {
+        await loadProducts()
+        await updateEntitlements()
+    }
+
+    func loadProducts() async {
         isLoading = true
         defer { isLoading = false }
+        errorMessage = nil
         do {
             let products = try await Product.products(for: [Self.proProductID])
             product = products.first
+            if product == nil {
+                errorMessage = "RigLog Pro pricing could not be loaded. Check your connection and try again."
+            }
         } catch {
+            product = nil
             errorMessage = error.localizedDescription
         }
-        await updateEntitlements()
     }
 
     func purchase() async {

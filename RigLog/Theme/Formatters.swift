@@ -1,8 +1,11 @@
 import Foundation
 
 enum RigLogFormatters {
+    static let displayLocale = Locale(identifier: "en_US")
+
     static let mediumDate: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.locale = displayLocale
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
         return formatter
@@ -10,6 +13,7 @@ enum RigLogFormatters {
 
     static let longDate: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.locale = displayLocale
         formatter.dateStyle = .long
         formatter.timeStyle = .none
         return formatter
@@ -17,12 +21,15 @@ enum RigLogFormatters {
 
     static let shortDate: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.locale = displayLocale
+        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter
     }()
 
     static func currency(_ amount: Double, code: String) -> String {
         let formatter = NumberFormatter()
+        formatter.locale = displayLocale
         formatter.numberStyle = .currency
         formatter.currencyCode = code
         return formatter.string(from: NSNumber(value: amount)) ?? String(format: "%.2f %@", amount, code)
@@ -30,6 +37,7 @@ enum RigLogFormatters {
 
     static func odometer(_ value: Double, unit: DistanceUnit) -> String {
         let formatter = NumberFormatter()
+        formatter.locale = displayLocale
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 0
         let number = formatter.string(from: NSNumber(value: value)) ?? String(Int(value.rounded()))
@@ -38,6 +46,7 @@ enum RigLogFormatters {
 
     static func hours(_ value: Double) -> String {
         let formatter = NumberFormatter()
+        formatter.locale = displayLocale
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 1
         let number = formatter.string(from: NSNumber(value: value)) ?? String(format: "%.1f", value)

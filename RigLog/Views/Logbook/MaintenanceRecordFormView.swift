@@ -167,6 +167,7 @@ struct MaintenanceRecordFormView: View {
                     Button("Save") { save() }
                 }
             }
+            .rigLogKeyboardDismiss()
             .onAppear {
                 populate()
                 formReady = true

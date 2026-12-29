@@ -159,6 +159,7 @@ struct RigDocumentFormView: View {
             } message: {
                 Text(InputValidator.pdfTooLargeMessage)
             }
+            .rigLogKeyboardDismiss()
             .onAppear {
                 populate()
                 formReady = true

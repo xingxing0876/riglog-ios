@@ -54,6 +54,15 @@ final class NotificationService {
             try? await center.add(request)
         } else if reminder.dueOdometer != nil {
             content.body = "\(vehicleName): check mileage for \(reminder.title)."
+            if reminder.urgency() == .overdue {
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)
+                let request = UNNotificationRequest(
+                    identifier: mileageIdentifier(for: reminder.id),
+                    content: content,
+                    trigger: trigger
+                )
+                try? await center.add(request)
+            }
         }
     }
 

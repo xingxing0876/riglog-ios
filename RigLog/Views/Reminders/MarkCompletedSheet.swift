@@ -101,6 +101,7 @@ struct MarkCompletedSheet: View {
                     Button("Complete") { complete() }
                 }
             }
+            .rigLogKeyboardDismiss()
             .onAppear {
                 odometerText = String(format: "%.0f", reminder.vehicle?.currentOdometer ?? 0)
                 notes = reminder.notes
