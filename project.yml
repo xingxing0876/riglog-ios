@@ -40,6 +40,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSCameraUsageDescription: RigLog uses your camera to photograph receipts, maintenance work, and RV documents stored privately on your device.
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: RigLog attaches receipt photos and Rig Binder document photos. Photos stay on this device.
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO

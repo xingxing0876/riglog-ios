@@ -103,7 +103,7 @@ This information remains in the app’s on-device database and, for the widget, 
 
 ### Photos and files
 
-If you attach a receipt, service photo, or Rig Binder photo, RigLog reads the image you pick, compresses it, and stores it with the record on your device. If you attach a PDF to a Rig Binder document, RigLog copies the file you choose into the on-device database. Photos and PDFs are not uploaded.
+If you take a photo with the camera, or attach a receipt, service photo, or Rig Binder photo from the library, RigLog compresses the image and stores it with the record on your device. If you attach a PDF to a Rig Binder document, RigLog copies the file you choose into the on-device database. Photos and PDFs are not uploaded.
 
 ### Notifications
 
@@ -167,4 +167,4 @@ Optional iPad shots: Garage split-friendly list and PDF preview in landscape.
 
 ## Review notes
 
-RigLog is fully functional offline. No login is required. To test Pro, use the StoreKit configuration `RigLog.storekit` or a Sandbox Apple ID. The non-consumable product ID is `com.riglog.app.pro`. Load Sample RV from Settings to populate demo data, including Rig Binder documents. Free accounts can store 3 Rig Binder documents; adding a fourth opens the paywall. Notification permission is requested when saving a reminder with alerts enabled. PDF import uses the system file picker and does not require extra entitlements.
+RigLog is fully functional offline. No login is required. To test Pro, use the StoreKit configuration `RigLog.storekit` or a Sandbox Apple ID. The non-consumable product ID is `com.riglog.app.pro`. Load Sample RV from Settings to populate demo data, including Rig Binder documents. Free accounts can store 3 Rig Binder documents; adding a fourth opens the paywall. Notification permission is requested when saving a reminder with alerts enabled. Camera permission is requested when you tap Take Photo on a physical iPhone. On Simulator, Take Photo stays visible and shows a Camera Unavailable alert. PDF import uses the system file picker and does not require extra entitlements.

@@ -24,6 +24,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>RigLog uses your camera to photograph receipts, maintenance work, and RV documents stored privately on your device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>RigLog attaches receipt photos and Rig Binder document photos. Photos stay on this device.</string>
 	<key>UIApplicationSceneManifest</key>

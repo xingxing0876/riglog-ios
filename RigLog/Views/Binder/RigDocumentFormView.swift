@@ -25,6 +25,8 @@ struct RigDocumentFormView: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var showPDFImporter = false
     @State private var showPaywall = false
+    @State private var showCamera = false
+    @State private var showCameraUnavailable = false
     @State private var validationMessage: String?
     @State private var attachmentError: String?
 
@@ -53,6 +55,12 @@ struct RigDocumentFormView: View {
 
                 Section("Attachment") {
                     attachmentPreview
+
+                    Button {
+                        takePhotoTapped()
+                    } label: {
+                        Label("Take Photo", systemImage: "camera")
+                    }
 
                     PhotosPicker(selection: $pickerItem, matching: .images, photoLibrary: .shared()) {
                         Label(attachmentData == nil || attachmentIsPDF ? "Attach Photo" : "Replace Photo", systemImage: "photo.on.rectangle")
@@ -110,6 +118,27 @@ struct RigDocumentFormView: View {
             .sheet(isPresented: $showPaywall) {
                 PaywallView()
             }
+            .fullScreenCover(isPresented: $showCamera) {
+                CameraPicker(
+                    onCapture: { data in
+                        attachmentData = data
+                        attachmentFilename = "\(sanitizedTitle).jpg"
+                        attachmentIsPDF = false
+                        pickerItem = nil
+                        attachmentError = nil
+                        showCamera = false
+                    },
+                    onCancel: {
+                        showCamera = false
+                    }
+                )
+                .ignoresSafeArea()
+            }
+            .alert("Camera Unavailable", isPresented: $showCameraUnavailable) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Camera capture requires a physical iPhone. Use Attach Photo to choose an image from the library on Simulator.")
+            }
             .onAppear(perform: populate)
         }
     }
@@ -144,6 +173,14 @@ struct RigDocumentFormView: View {
         attachmentData = document.attachmentData
         attachmentFilename = document.attachmentFilename
         attachmentIsPDF = document.attachmentIsPDF
+    }
+
+    private func takePhotoTapped() {
+        if CameraCaptureSupport.isCameraAvailable {
+            showCamera = true
+        } else {
+            showCameraUnavailable = true
+        }
     }
 
     @MainActor
