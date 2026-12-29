@@ -89,7 +89,12 @@ enum ReminderUrgencyCalculator {
             return .overdue
         }
         let remaining = dueOdometer - currentOdometer
-        if remaining <= distanceUnit.dueSoonThreshold {
+        // Always compare against the 500-mile window. Kilometer vehicles convert
+        // remaining distance to miles first so 804.67 km is treated as due soon.
+        // A tiny tolerance absorbs binary floating-point drift at the exact boundary
+        // (for example 10_000 + 804.672 - 10_000).
+        let remainingMiles = distanceUnit.convertedDistance(remaining, to: .miles)
+        if remainingMiles <= 500 + 0.000_001 {
             return .dueSoon
         }
         return .upcoming

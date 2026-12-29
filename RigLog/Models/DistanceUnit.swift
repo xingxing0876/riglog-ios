@@ -21,11 +21,9 @@ enum DistanceUnit: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     /// Due-soon window from the product spec (500 miles), converted when the RV uses kilometers.
+    /// 500 miles is approximately 804.67 km.
     var dueSoonThreshold: Double {
-        switch self {
-        case .miles: return 500
-        case .kilometers: return 804.672
-        }
+        DistanceUnit.miles.convertedDistance(500, to: self)
     }
 
     func convertedDistance(_ value: Double, to other: DistanceUnit) -> Double {

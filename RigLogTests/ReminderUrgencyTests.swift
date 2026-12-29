@@ -111,6 +111,20 @@ final class ReminderUrgencyTests: XCTestCase {
         )
         XCTAssertEqual(dueSoon, .dueSoon)
         XCTAssertEqual(upcoming, .upcoming)
+        XCTAssertEqual(threshold, 804.672, accuracy: 0.000_001)
+
+        let justInsideKilometers = ReminderUrgencyCalculator.urgency(
+            forDueOdometer: 10_000 + 804.67,
+            currentOdometer: 10_000,
+            distanceUnit: .kilometers
+        )
+        let stillMilesWindowInKilometers = ReminderUrgencyCalculator.urgency(
+            forDueOdometer: 10_500,
+            currentOdometer: 10_000,
+            distanceUnit: .kilometers
+        )
+        XCTAssertEqual(justInsideKilometers, .dueSoon)
+        XCTAssertEqual(stillMilesWindowInKilometers, .dueSoon)
     }
 
     func testCombinedScheduleUsesTheMoreUrgentSignal() {
