@@ -10,6 +10,7 @@ struct ChecklistDetailView: View {
     @State private var newItemTitle = ""
     @State private var confirmReset = false
     @State private var confirmDelete = false
+    @State private var itemValidationMessage: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -90,6 +91,16 @@ struct ChecklistDetailView: View {
             TextField("Item title", text: $newItemTitle)
             Button("Add") { addItem() }
             Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Item titles are required and can be up to 120 characters.")
+        }
+        .alert("Check Item Title", isPresented: Binding(
+            get: { itemValidationMessage != nil },
+            set: { if !$0 { itemValidationMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { itemValidationMessage = nil }
+        } message: {
+            Text(itemValidationMessage ?? "")
         }
         .alert("Reset this checklist?", isPresented: $confirmReset) {
             Button("Reset Checklist", role: .destructive) {
@@ -110,8 +121,16 @@ struct ChecklistDetailView: View {
     }
 
     private func addItem() {
-        let trimmed = newItemTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        let outcome = InputValidator.validateRequiredTitle(
+            newItemTitle,
+            maxLength: InputValidator.maxChecklistItemTitleLength,
+            fieldName: "Item title"
+        )
+        guard outcome.isValid else {
+            itemValidationMessage = outcome.message
+            return
+        }
+        let trimmed = InputValidator.trimmed(newItemTitle)
         let nextOrder = (checklist.items.map(\.sortOrder).max() ?? -1) + 1
         let item = ChecklistItem(title: trimmed, sortOrder: nextOrder, checklist: checklist)
         modelContext.insert(item)

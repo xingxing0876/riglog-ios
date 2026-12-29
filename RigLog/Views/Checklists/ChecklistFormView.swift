@@ -11,7 +11,6 @@ struct ChecklistFormView: View {
     @State private var title = ""
     @State private var subtitle = ""
     @State private var iconName = "checklist"
-    @State private var validationMessage: String?
 
     private let iconChoices = [
         "checklist",
@@ -29,17 +28,12 @@ struct ChecklistFormView: View {
             Form {
                 Section("Checklist") {
                     TextField("Title", text: $title)
+                    ValidationMessageText(message: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxChecklistTitleLength, fieldName: "Checklist title").message)
                     TextField("Subtitle", text: $subtitle)
                     Picker("Icon", selection: $iconName) {
                         ForEach(iconChoices, id: \.self) { symbol in
                             Label(symbol, systemImage: symbol).tag(symbol)
                         }
-                    }
-                }
-
-                if let validationMessage {
-                    Section {
-                        Text(validationMessage).foregroundStyle(.red)
                     }
                 }
             }
@@ -51,6 +45,7 @@ struct ChecklistFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
+                        .disabled(!canSave)
                 }
             }
             .onAppear(perform: populate)
@@ -64,12 +59,13 @@ struct ChecklistFormView: View {
         iconName = checklist.iconName
     }
 
+    private var canSave: Bool {
+        InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxChecklistTitleLength, fieldName: "Checklist title").isValid
+    }
+
     private func save() {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            validationMessage = "Enter a checklist title."
-            return
-        }
+        guard canSave else { return }
+        let trimmed = InputValidator.trimmed(title)
 
         let target = checklist ?? TripChecklist(
             title: trimmed,

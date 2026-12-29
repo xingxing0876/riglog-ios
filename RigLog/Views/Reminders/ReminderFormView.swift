@@ -18,13 +18,13 @@ struct ReminderFormView: View {
     @State private var intervalDistance = ""
     @State private var notificationsEnabled = true
     @State private var notes = ""
-    @State private var validationMessage: String?
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Reminder") {
                     TextField("Title", text: $title)
+                    ValidationMessageText(message: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxServiceTitleLength).message)
                     Picker("Category", selection: $category) {
                         ForEach(MaintenanceCategory.allCases) { item in
                             Text(item.rawValue).tag(item)
@@ -40,15 +40,31 @@ struct ReminderFormView: View {
                     Toggle("Due Mileage", isOn: $hasDueOdometer)
                     if hasDueOdometer {
                         TextField("Odometer (\(vehicle.distanceUnit.abbreviation))", text: $dueOdometer)
-                            .keyboardType(.decimalPad)
+                            .keyboardType(.numberPad)
+                            .onChange(of: dueOdometer) { _, newValue in
+                                let sanitized = InputValidator.sanitizeOdometerInput(newValue)
+                                if sanitized != newValue {
+                                    dueOdometer = sanitized
+                                }
+                            }
+                        ValidationMessageText(message: InputValidator.validateOdometer(dueOdometer, fieldName: "Due mileage").message)
                     }
+                    ValidationMessageText(
+                        message: InputValidator.validateDueSchedule(
+                            hasDueDate: hasDueDate,
+                            hasDueOdometer: hasDueOdometer,
+                            dueOdometerText: dueOdometer
+                        ).message
+                    )
                 }
 
                 Section("Repeat Interval") {
                     TextField("Months", text: $intervalMonths)
                         .keyboardType(.numberPad)
+                    ValidationMessageText(message: InputValidator.validateRepeatMonths(intervalMonths).message)
                     TextField("Distance (\(vehicle.distanceUnit.abbreviation))", text: $intervalDistance)
                         .keyboardType(.decimalPad)
+                    ValidationMessageText(message: InputValidator.validateRepeatMileage(intervalDistance).message)
                     Text("Leave an interval blank for a one-time reminder. Completing a repeating reminder advances the next due date and/or mileage.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -64,13 +80,7 @@ struct ReminderFormView: View {
                 Section("Notes") {
                     TextField("Optional notes", text: $notes, axis: .vertical)
                         .lineLimit(3...6)
-                }
-
-                if let validationMessage {
-                    Section {
-                        Text(validationMessage)
-                            .foregroundStyle(.red)
-                    }
+                    ValidationMessageText(message: InputValidator.validateNotes(notes).message)
                 }
             }
             .navigationTitle(reminder == nil ? "New Reminder" : "Edit Reminder")
@@ -81,10 +91,21 @@ struct ReminderFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
+                        .disabled(!canSave)
                 }
             }
             .onAppear(perform: populate)
         }
+    }
+
+    private var canSave: Bool {
+        InputValidator.firstInvalid([
+            InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxServiceTitleLength),
+            InputValidator.validateDueSchedule(hasDueDate: hasDueDate, hasDueOdometer: hasDueOdometer, dueOdometerText: dueOdometer),
+            InputValidator.validateRepeatMonths(intervalMonths),
+            InputValidator.validateRepeatMileage(intervalDistance),
+            InputValidator.validateNotes(notes)
+        ]).isValid
     }
 
     private func populate() {
@@ -100,29 +121,18 @@ struct ReminderFormView: View {
             notificationsEnabled = reminder.notificationsEnabled
             notes = reminder.notes
         } else {
-            dueOdometer = String(format: "%.0f", vehicle.currentOdometer + 5000)
+            let suggested = min(InputValidator.maxOdometer, Int(vehicle.currentOdometer.rounded()) + 5000)
+            dueOdometer = String(max(0, suggested))
         }
     }
 
     private func save() {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            validationMessage = "Enter a reminder title."
-            return
-        }
-        guard hasDueDate || hasDueOdometer else {
-            validationMessage = "Set a due date, a due mileage, or both."
-            return
-        }
+        guard canSave else { return }
 
-        let parsedOdometer = Double(dueOdometer.replacingOccurrences(of: ",", with: ""))
-        if hasDueOdometer && parsedOdometer == nil {
-            validationMessage = "Enter a valid due mileage."
-            return
-        }
-
-        let months = Int(intervalMonths)
-        let distance = Double(intervalDistance.replacingOccurrences(of: ",", with: ""))
+        let trimmed = InputValidator.trimmed(title)
+        let parsedOdometer = InputValidator.parseOdometer(dueOdometer).map(Double.init)
+        let months = InputValidator.parsedRepeatMonths(intervalMonths)
+        let distance = InputValidator.parsedRepeatMileage(intervalDistance)
 
         let target = reminder ?? MaintenanceReminder(title: trimmed, vehicle: vehicle)
         if reminder == nil {
@@ -132,8 +142,8 @@ struct ReminderFormView: View {
         target.category = category
         target.dueDate = hasDueDate ? dueDate : nil
         target.dueOdometer = hasDueOdometer ? parsedOdometer : nil
-        target.intervalMonths = (months ?? 0) > 0 ? months : nil
-        target.intervalDistance = (distance ?? 0) > 0 ? distance : nil
+        target.intervalMonths = months
+        target.intervalDistance = distance
         target.notificationsEnabled = notificationsEnabled
         target.notes = notes
         target.vehicle = vehicle

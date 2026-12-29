@@ -19,11 +19,9 @@ struct VehicleFormView: View {
     @State private var distanceUnit: DistanceUnit = .miles
     @State private var generatorHoursText = "0"
     @State private var notes = ""
-    @State private var validationMessage: String?
 
     private var yearRange: [Int] {
-        let current = Calendar.current.component(.year, from: Date())
-        return Array((1980...(current + 1)).reversed())
+        Array((InputValidator.minYear...InputValidator.maxYear()).reversed())
     }
 
     var body: some View {
@@ -31,6 +29,7 @@ struct VehicleFormView: View {
             Form {
                 Section("Identity") {
                     TextField("RV Name", text: $name)
+                    ValidationMessageText(message: InputValidator.validateRequiredTitle(name, maxLength: InputValidator.maxNameLength, fieldName: "Name").message)
                     Picker("Type", selection: $rvType) {
                         ForEach(RVType.allCases) { type in
                             Label(type.rawValue, systemImage: type.symbolName).tag(type)
@@ -41,15 +40,32 @@ struct VehicleFormView: View {
                             Text(String(value)).tag(value)
                         }
                     }
+                    ValidationMessageText(message: InputValidator.validateYear(year).message)
                     TextField("Make", text: $make)
+                    ValidationMessageText(message: InputValidator.validateOptionalText(make, maxLength: InputValidator.maxMakeModelLength, fieldName: "Make").message)
                     TextField("Model", text: $model)
+                    ValidationMessageText(message: InputValidator.validateOptionalText(model, maxLength: InputValidator.maxMakeModelLength, fieldName: "Model").message)
                 }
 
                 Section("Registration") {
                     TextField("VIN", text: $vin)
                         .textInputAutocapitalization(.characters)
+                        .onChange(of: vin) { _, newValue in
+                            let normalized = InputValidator.normalizeVIN(newValue)
+                            if normalized != newValue {
+                                vin = normalized
+                            }
+                        }
+                    ValidationMessageText(message: InputValidator.vinHint(for: vin), isHint: true)
                     TextField("License Plate", text: $licensePlate)
                         .textInputAutocapitalization(.characters)
+                        .onChange(of: licensePlate) { _, newValue in
+                            let normalized = InputValidator.normalizeLicensePlate(newValue)
+                            if normalized != newValue {
+                                licensePlate = normalized
+                            }
+                        }
+                    ValidationMessageText(message: InputValidator.validateLicensePlate(licensePlate).message)
                 }
 
                 Section("Readings") {
@@ -59,20 +75,29 @@ struct VehicleFormView: View {
                         }
                     }
                     TextField("Current Odometer", text: $odometerText)
-                        .keyboardType(.decimalPad)
+                        .keyboardType(.numberPad)
+                        .onChange(of: odometerText) { _, newValue in
+                            let sanitized = InputValidator.sanitizeOdometerInput(newValue)
+                            if sanitized != newValue {
+                                odometerText = sanitized
+                            }
+                        }
+                    ValidationMessageText(message: InputValidator.validateOdometer(odometerText).message)
                     TextField("Generator Hours", text: $generatorHoursText)
                         .keyboardType(.decimalPad)
+                        .onChange(of: generatorHoursText) { _, newValue in
+                            let sanitized = InputValidator.sanitizeDecimalInput(newValue, maxFractionDigits: 1)
+                            if sanitized != newValue {
+                                generatorHoursText = sanitized
+                            }
+                        }
+                    ValidationMessageText(message: InputValidator.validateGeneratorHours(generatorHoursText).message)
                 }
 
                 Section("Notes") {
                     TextField("Notes", text: $notes, axis: .vertical)
                         .lineLimit(3...6)
-                }
-
-                if let validationMessage {
-                    Section {
-                        Text(validationMessage).foregroundStyle(.red)
-                    }
+                    ValidationMessageText(message: InputValidator.validateNotes(notes).message)
                 }
             }
             .navigationTitle(vehicle == nil ? "Add RV" : "Edit RV")
@@ -83,10 +108,25 @@ struct VehicleFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
+                        .disabled(!canSave)
                 }
             }
             .onAppear(perform: populate)
         }
+    }
+
+    private var canSave: Bool {
+        InputValidator.firstInvalid([
+            InputValidator.validateRequiredTitle(name, maxLength: InputValidator.maxNameLength, fieldName: "Name"),
+            InputValidator.validateYear(year),
+            InputValidator.validateOptionalText(make, maxLength: InputValidator.maxMakeModelLength, fieldName: "Make"),
+            InputValidator.validateOptionalText(model, maxLength: InputValidator.maxMakeModelLength, fieldName: "Model"),
+            InputValidator.validateVIN(vin),
+            InputValidator.validateLicensePlate(licensePlate),
+            InputValidator.validateOdometer(odometerText),
+            InputValidator.validateGeneratorHours(generatorHoursText),
+            InputValidator.validateNotes(notes)
+        ]).isValid
     }
 
     private func populate() {
@@ -96,8 +136,8 @@ struct VehicleFormView: View {
             year = vehicle.year
             make = vehicle.make
             model = vehicle.model
-            vin = vehicle.vin
-            licensePlate = vehicle.licensePlate
+            vin = InputValidator.normalizeVIN(vehicle.vin)
+            licensePlate = InputValidator.normalizeLicensePlate(vehicle.licensePlate)
             odometerText = String(format: "%.0f", vehicle.currentOdometer)
             distanceUnit = vehicle.distanceUnit
             generatorHoursText = String(format: "%.1f", vehicle.generatorHours)
@@ -108,14 +148,12 @@ struct VehicleFormView: View {
     }
 
     private func save() {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            validationMessage = "Enter a name for this RV."
+        guard canSave, let odometer = InputValidator.parseOdometer(odometerText),
+              let hours = InputValidator.parseDecimal(generatorHoursText) else {
             return
         }
-        let odometer = Double(odometerText.replacingOccurrences(of: ",", with: "")) ?? 0
-        let hours = Double(generatorHoursText.replacingOccurrences(of: ",", with: "")) ?? 0
 
+        let trimmed = InputValidator.trimmed(name)
         let target = vehicle ?? Vehicle(name: trimmed)
         if vehicle == nil {
             modelContext.insert(target)
@@ -123,11 +161,11 @@ struct VehicleFormView: View {
         target.name = trimmed
         target.rvType = rvType
         target.year = year
-        target.make = make
-        target.model = model
-        target.vin = vin.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        target.licensePlate = licensePlate.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        target.currentOdometer = odometer
+        target.make = InputValidator.trimmed(make)
+        target.model = InputValidator.trimmed(model)
+        target.vin = InputValidator.normalizeVIN(vin)
+        target.licensePlate = InputValidator.normalizeLicensePlate(licensePlate)
+        target.currentOdometer = Double(odometer)
         target.distanceUnit = distanceUnit
         target.generatorHours = hours
         target.notes = notes

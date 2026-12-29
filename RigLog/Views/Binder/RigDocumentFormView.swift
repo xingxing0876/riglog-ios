@@ -27,14 +27,15 @@ struct RigDocumentFormView: View {
     @State private var showPaywall = false
     @State private var showCamera = false
     @State private var showCameraUnavailable = false
-    @State private var validationMessage: String?
     @State private var attachmentError: String?
+    @State private var showPDFTooLarge = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Document") {
                     TextField("Title", text: $title)
+                    ValidationMessageText(message: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxDocumentTitleLength).message)
                     Picker("Category", selection: $category) {
                         ForEach(DocumentCategory.allCases) { item in
                             Label(item.rawValue, systemImage: item.symbolName).tag(item)
@@ -42,6 +43,7 @@ struct RigDocumentFormView: View {
                     }
                     TextField(category.referencePlaceholder, text: $referenceNumber)
                         .textInputAutocapitalization(.never)
+                    ValidationMessageText(message: InputValidator.validateReferenceNumber(referenceNumber).message)
                     Toggle("Has expiration date", isOn: $hasExpiration)
                     if hasExpiration {
                         DatePicker("Expires", selection: $expirationDate, displayedComponents: .date)
@@ -51,6 +53,7 @@ struct RigDocumentFormView: View {
                 Section("Notes") {
                     TextField("Notes", text: $notes, axis: .vertical)
                         .lineLimit(3...8)
+                    ValidationMessageText(message: InputValidator.validateNotes(notes).message)
                 }
 
                 Section("Attachment") {
@@ -87,15 +90,9 @@ struct RigDocumentFormView: View {
                             .foregroundStyle(.red)
                     }
 
-                    Text("Photos are compressed and stored on this device. PDFs stay in the RigLog database and are never uploaded.")
+                    Text("Photos are compressed and stored on this device. PDFs stay in the RigLog database and are never uploaded. PDF attachments must be 20 MB or smaller.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                }
-
-                if let validationMessage {
-                    Section {
-                        Text(validationMessage).foregroundStyle(.red)
-                    }
                 }
             }
             .navigationTitle(document == nil ? "Add Document" : "Edit Document")
@@ -106,6 +103,7 @@ struct RigDocumentFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
+                        .disabled(!canSave)
                 }
             }
             .fileImporter(
@@ -138,6 +136,11 @@ struct RigDocumentFormView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("Camera capture requires a physical iPhone. Use Attach Photo to choose an image from the library on Simulator.")
+            }
+            .alert("PDF Too Large", isPresented: $showPDFTooLarge) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(InputValidator.pdfTooLargeMessage)
             }
             .onAppear(perform: populate)
         }
@@ -211,6 +214,8 @@ struct RigDocumentFormView: View {
                 attachmentFilename = loaded.filename
                 attachmentIsPDF = true
                 pickerItem = nil
+            } catch DocumentAttachmentError.pdfTooLarge {
+                showPDFTooLarge = true
             } catch {
                 attachmentError = "The PDF could not be imported. \(error.localizedDescription)"
             }
@@ -231,17 +236,26 @@ struct RigDocumentFormView: View {
         return trimmed.isEmpty ? "document" : trimmed.replacingOccurrences(of: "/", with: "-")
     }
 
+    private var canSave: Bool {
+        InputValidator.firstInvalid([
+            InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxDocumentTitleLength),
+            InputValidator.validateReferenceNumber(referenceNumber),
+            InputValidator.validateNotes(notes)
+        ]).isValid
+    }
+
     private func save() {
         if document == nil && ProAccess.requiresPaywallToAddDocument(currentCount: allDocuments.count, isPro: store.isPro) {
             showPaywall = true
             return
         }
 
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            validationMessage = "Enter a document title."
+        guard canSave else { return }
+        if attachmentIsPDF, let attachmentData, !InputValidator.isPDFWithinLimit(attachmentData.count) {
+            showPDFTooLarge = true
             return
         }
+        let trimmed = InputValidator.trimmed(title)
 
         let target = document ?? RigDocument(title: trimmed, vehicle: vehicle)
         if document == nil {
@@ -249,7 +263,7 @@ struct RigDocumentFormView: View {
         }
         target.title = trimmed
         target.category = category
-        target.referenceNumber = referenceNumber.trimmingCharacters(in: .whitespacesAndNewlines)
+        target.referenceNumber = InputValidator.trimmed(referenceNumber)
         target.expirationDate = hasExpiration ? expirationDate : nil
         target.notes = notes
         target.attachmentData = attachmentData

@@ -23,6 +23,9 @@ enum DocumentAttachmentStore {
             }
         }
         let data = try Data(contentsOf: url)
+        guard InputValidator.isPDFWithinLimit(data.count) else {
+            throw DocumentAttachmentError.pdfTooLarge
+        }
         return (data, url.lastPathComponent)
     }
 }

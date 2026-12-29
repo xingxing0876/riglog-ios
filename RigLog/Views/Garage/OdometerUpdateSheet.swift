@@ -9,21 +9,29 @@ struct OdometerUpdateSheet: View {
 
     @State private var odometerText = ""
     @State private var generatorHoursText = ""
-    @State private var validationMessage: String?
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Current Readings") {
                     TextField("Odometer (\(vehicle.distanceUnit.abbreviation))", text: $odometerText)
-                        .keyboardType(.decimalPad)
+                        .keyboardType(.numberPad)
+                        .onChange(of: odometerText) { _, newValue in
+                            let sanitized = InputValidator.sanitizeOdometerInput(newValue)
+                            if sanitized != newValue {
+                                odometerText = sanitized
+                            }
+                        }
+                    ValidationMessageText(message: InputValidator.validateOdometer(odometerText).message)
                     TextField("Generator Hours", text: $generatorHoursText)
                         .keyboardType(.decimalPad)
-                }
-                if let validationMessage {
-                    Section {
-                        Text(validationMessage).foregroundStyle(.red)
-                    }
+                        .onChange(of: generatorHoursText) { _, newValue in
+                            let sanitized = InputValidator.sanitizeDecimalInput(newValue, maxFractionDigits: 1)
+                            if sanitized != newValue {
+                                generatorHoursText = sanitized
+                            }
+                        }
+                    ValidationMessageText(message: InputValidator.validateGeneratorHours(generatorHoursText).message)
                 }
             }
             .navigationTitle("Update Readings")
@@ -34,6 +42,7 @@ struct OdometerUpdateSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
+                        .disabled(!canSave)
                 }
             }
             .onAppear {
@@ -43,16 +52,18 @@ struct OdometerUpdateSheet: View {
         }
     }
 
+    private var canSave: Bool {
+        InputValidator.validateOdometer(odometerText).isValid
+            && InputValidator.validateGeneratorHours(generatorHoursText).isValid
+    }
+
     private func save() {
-        guard let odometer = Double(odometerText.replacingOccurrences(of: ",", with: "")), odometer >= 0 else {
-            validationMessage = "Enter a valid odometer reading."
+        guard canSave,
+              let odometer = InputValidator.parseOdometer(odometerText),
+              let hours = InputValidator.parseDecimal(generatorHoursText) else {
             return
         }
-        guard let hours = Double(generatorHoursText.replacingOccurrences(of: ",", with: "")), hours >= 0 else {
-            validationMessage = "Enter valid generator hours."
-            return
-        }
-        vehicle.currentOdometer = odometer
+        vehicle.currentOdometer = Double(odometer)
         vehicle.generatorHours = hours
         RigLogPersistence.save(modelContext)
         Task { await NotificationService.shared.notifyIfMileageDue(vehicle: vehicle) }

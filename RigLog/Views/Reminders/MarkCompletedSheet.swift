@@ -19,9 +19,17 @@ struct MarkCompletedSheet: View {
         NavigationStack {
             Form {
                 Section("Completion") {
-                    DatePicker("Completed On", selection: $completedOn, displayedComponents: .date)
+                    DatePicker("Completed On", selection: $completedOn, in: ...Date(), displayedComponents: .date)
+                    ValidationMessageText(message: InputValidator.validateServiceDate(completedOn).message)
                     TextField("Odometer", text: $odometerText)
-                        .keyboardType(.decimalPad)
+                        .keyboardType(.numberPad)
+                        .onChange(of: odometerText) { _, newValue in
+                            let sanitized = InputValidator.sanitizeOdometerInput(newValue)
+                            if sanitized != newValue {
+                                odometerText = sanitized
+                            }
+                        }
+                    ValidationMessageText(message: InputValidator.validateOdometer(odometerText).message)
                     if let vehicle = reminder.vehicle {
                         Text("Current reading: \(RigLogFormatters.odometer(vehicle.currentOdometer, unit: vehicle.distanceUnit))")
                             .font(.footnote)
@@ -34,12 +42,21 @@ struct MarkCompletedSheet: View {
                     if createRecord {
                         TextField("Cost", text: $costText)
                             .keyboardType(.decimalPad)
+                            .onChange(of: costText) { _, newValue in
+                                let sanitized = InputValidator.sanitizeDecimalInput(newValue, maxFractionDigits: 2)
+                                if sanitized != newValue {
+                                    costText = sanitized
+                                }
+                            }
+                        ValidationMessageText(message: InputValidator.validateCost(costText).message)
                         Toggle("DIY", isOn: $isDIY)
                         if !isDIY {
                             TextField("Service Provider", text: $serviceProvider)
+                            ValidationMessageText(message: InputValidator.validateOptionalText(serviceProvider, maxLength: InputValidator.maxServiceProviderLength, fieldName: "Service provider").message)
                         }
                         TextField("Notes", text: $notes, axis: .vertical)
                             .lineLimit(2...5)
+                        ValidationMessageText(message: InputValidator.validateNotes(notes).message)
                     }
                 }
 
@@ -57,6 +74,7 @@ struct MarkCompletedSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Complete") { complete() }
+                        .disabled(!canSave)
                 }
             }
             .onAppear {
@@ -64,6 +82,21 @@ struct MarkCompletedSheet: View {
                 notes = reminder.notes
             }
         }
+    }
+
+    private var canSave: Bool {
+        var outcomes = [
+            InputValidator.validateServiceDate(completedOn),
+            InputValidator.validateOdometer(odometerText)
+        ]
+        if createRecord {
+            outcomes.append(InputValidator.validateCost(costText))
+            outcomes.append(InputValidator.validateNotes(notes))
+            if !isDIY {
+                outcomes.append(InputValidator.validateOptionalText(serviceProvider, maxLength: InputValidator.maxServiceProviderLength, fieldName: "Service provider"))
+            }
+        }
+        return InputValidator.firstInvalid(outcomes).isValid
     }
 
     private var advanceDescription: String {
@@ -84,10 +117,9 @@ struct MarkCompletedSheet: View {
     }
 
     private func complete() {
-        let odometer = Double(odometerText.replacingOccurrences(of: ",", with: ""))
-            ?? reminder.vehicle?.currentOdometer
-            ?? 0
-        let cost = Double(costText.replacingOccurrences(of: ",", with: "")) ?? 0
+        guard canSave, let odometerValue = InputValidator.parseOdometer(odometerText) else { return }
+        let odometer = Double(odometerValue)
+        let cost = InputValidator.parsedCost(costText)
 
         if let vehicle = reminder.vehicle, odometer > vehicle.currentOdometer {
             vehicle.currentOdometer = odometer
@@ -103,7 +135,7 @@ struct MarkCompletedSheet: View {
                 cost: cost,
                 currencyCode: Locale.current.currency?.identifier ?? "USD",
                 isDIY: isDIY,
-                serviceProvider: isDIY ? "" : serviceProvider,
+                serviceProvider: isDIY ? "" : InputValidator.trimmed(serviceProvider),
                 notes: notes,
                 vehicle: vehicle
             )
