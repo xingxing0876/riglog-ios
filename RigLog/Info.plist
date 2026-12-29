@@ -25,7 +25,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>RigLog attaches receipt and service photos to maintenance records. Photos stay on this device.</string>
+	<string>RigLog attaches receipt photos and Rig Binder document photos. Photos stay on this device.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

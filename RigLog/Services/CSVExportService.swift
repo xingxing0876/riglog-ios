@@ -1,7 +1,7 @@
 import Foundation
 
 enum CSVExportService {
-    static func makeBackupCSV(vehicles: [Vehicle]) -> String {
+    static func makeBackupCSV(vehicles: [Vehicle], checklists: [TripChecklist] = []) -> String {
         var rows: [String] = []
         rows.append("# RigLog backup exported \(RigLogFormatters.shortDate.string(from: Date()))")
         rows.append("")
@@ -80,11 +80,65 @@ enum CSVExportService {
             }
         }
 
+        rows.append("")
+        rows.append("## Rig Binder Documents")
+        rows.append(csvLine([
+            "id", "vehicleID", "vehicleName", "title", "category", "referenceNumber",
+            "expirationDate", "notes", "attachmentFilename", "attachmentIsPDF", "hasAttachment", "createdAt"
+        ]))
+        for vehicle in vehicles {
+            for document in vehicle.documents.sorted(by: { $0.createdAt < $1.createdAt }) {
+                rows.append(csvLine([
+                    document.id.uuidString,
+                    vehicle.id.uuidString,
+                    vehicle.name,
+                    document.title,
+                    document.category.rawValue,
+                    document.referenceNumber,
+                    document.expirationDate.map(iso) ?? "",
+                    document.notes,
+                    document.attachmentFilename ?? "",
+                    document.attachmentIsPDF ? "true" : "false",
+                    document.hasAttachment ? "true" : "false",
+                    iso(document.createdAt)
+                ]))
+            }
+        }
+
+        rows.append("")
+        rows.append("## Checklists")
+        rows.append(csvLine([
+            "checklistID", "checklistTitle", "itemID", "itemTitle", "isChecked", "sortOrder"
+        ]))
+        for checklist in checklists.sorted(by: { $0.sortOrder < $1.sortOrder }) {
+            if checklist.sortedItems.isEmpty {
+                rows.append(csvLine([
+                    checklist.id.uuidString,
+                    checklist.title,
+                    "",
+                    "",
+                    "",
+                    String(checklist.sortOrder)
+                ]))
+            } else {
+                for item in checklist.sortedItems {
+                    rows.append(csvLine([
+                        checklist.id.uuidString,
+                        checklist.title,
+                        item.id.uuidString,
+                        item.title,
+                        item.isChecked ? "true" : "false",
+                        String(item.sortOrder)
+                    ]))
+                }
+            }
+        }
+
         return rows.joined(separator: "\n")
     }
 
-    static func writeTemporaryBackup(vehicles: [Vehicle]) throws -> URL {
-        let csv = makeBackupCSV(vehicles: vehicles)
+    static func writeTemporaryBackup(vehicles: [Vehicle], checklists: [TripChecklist] = []) throws -> URL {
+        let csv = makeBackupCSV(vehicles: vehicles, checklists: checklists)
         let filename = "RigLog-Backup-\(RigLogFormatters.shortDate.string(from: Date())).csv"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
         try csv.data(using: .utf8)?.write(to: url, options: .atomic)

@@ -28,9 +28,9 @@ struct GarageView: View {
                         if !store.isPro {
                             Section {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text("Free garage includes 1 RV.")
+                                    Text("Free garage includes 1 RV and 3 Rig Binder documents.")
                                         .font(.subheadline.weight(.semibold))
-                                    Text("Upgrade once to keep every coach and trailer in RigLog.")
+                                    Text("Upgrade once to keep every coach, trailer, and document in RigLog.")
                                         .font(.footnote)
                                         .foregroundStyle(.secondary)
                                     Button("See RigLog Pro") { showPaywall = true }

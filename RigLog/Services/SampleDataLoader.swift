@@ -21,13 +21,18 @@ enum SampleDataLoader {
 
     @MainActor
     static func loadSampleRV(into context: ModelContext) throws {
+        let calendar = Calendar.current
+        let now = Date()
         let existing = try context.fetch(FetchDescriptor<Vehicle>())
-        if existing.contains(where: { $0.vin == sampleVIN }) {
+        if let sample = existing.first(where: { $0.vin == sampleVIN }) {
+            if sample.documents.isEmpty {
+                insertSampleDocuments(for: sample, calendar: calendar, now: now, context: context)
+            }
+            ChecklistSeeder.seedIfNeeded(context: context)
+            try context.save()
             return
         }
 
-        let calendar = Calendar.current
-        let now = Date()
         let vehicle = Vehicle(
             name: "Wanderer",
             rvType: .classB,
@@ -106,6 +111,9 @@ enum SampleDataLoader {
         )
 
         [overdue, dueSoonDate, dueSoonMiles, upcoming].forEach { context.insert($0) }
+
+        insertSampleDocuments(for: vehicle, calendar: calendar, now: now, context: context)
+        ChecklistSeeder.seedIfNeeded(context: context)
         try context.save()
         WidgetSnapshotWriter.setPrimaryVehicleID(vehicle.id)
         WidgetSnapshotWriter.refresh(context: context)
@@ -113,5 +121,40 @@ enum SampleDataLoader {
         Task {
             await NotificationService.shared.rescheduleAll(reminders: vehicle.reminders)
         }
+    }
+
+    @MainActor
+    private static func insertSampleDocuments(
+        for vehicle: Vehicle,
+        calendar: Calendar,
+        now: Date,
+        context: ModelContext
+    ) {
+        let insuranceExpiry = calendar.date(byAdding: .month, value: 8, to: now)
+        let documents = [
+            RigDocument(
+                title: "Roadside Assistance",
+                category: .roadsideAssistance,
+                referenceNumber: "1-800-555-0148",
+                notes: "Keep the membership card in the cab. Have the VIN ready when you call.",
+                vehicle: vehicle
+            ),
+            RigDocument(
+                title: "Full-Timer Insurance Policy",
+                category: .insurance,
+                referenceNumber: "POL-RV-2048-9912",
+                expirationDate: insuranceExpiry,
+                notes: "Comprehensive coverage with roadside included. Review deductibles before a long trip.",
+                vehicle: vehicle
+            ),
+            RigDocument(
+                title: "Rooftop A/C & Fridge Specs",
+                category: .applianceSpec,
+                referenceNumber: "A/C  B59516.XX1C0  ·  Fridge RM8505",
+                notes: "Rooftop A/C: Dometic Brisk II. Fridge: Dometic RM8505 absorption. Serial numbers are on the interior data plates.",
+                vehicle: vehicle
+            )
+        ]
+        documents.forEach { context.insert($0) }
     }
 }

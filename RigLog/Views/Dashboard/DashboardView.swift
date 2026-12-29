@@ -7,6 +7,8 @@ struct DashboardView: View {
     @Query(sort: \Vehicle.createdAt) private var vehicles: [Vehicle]
     @Query(sort: \MaintenanceReminder.createdAt) private var reminders: [MaintenanceReminder]
     @Query(sort: \MaintenanceRecord.serviceDate, order: .reverse) private var records: [MaintenanceRecord]
+    @Query(sort: \RigDocument.createdAt, order: .reverse) private var documents: [RigDocument]
+    @Query(sort: \TripChecklist.sortOrder) private var checklists: [TripChecklist]
 
     @State private var showAddRecord = false
     @State private var showAddReminder = false
@@ -77,6 +79,33 @@ struct DashboardView: View {
                     .listRowBackground(Color.clear)
             }
 
+            Section("Rig Binder") {
+                NavigationLink {
+                    RigBinderHubView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("Offline documents & equipment", systemImage: "folder.fill")
+                            .font(.headline)
+                        Text(binderSummary)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
+            if !checklists.isEmpty {
+                Section("Checklists") {
+                    ForEach(checklists.prefix(2), id: \.id) { checklist in
+                        NavigationLink {
+                            ChecklistDetailView(checklist: checklist)
+                        } label: {
+                            ChecklistRow(checklist: checklist)
+                        }
+                    }
+                }
+            }
+
             urgencySection(title: "Overdue", urgency: .overdue)
             urgencySection(title: "Due Soon", urgency: .dueSoon)
             urgencySection(title: "Upcoming", urgency: .upcoming)
@@ -125,6 +154,17 @@ struct DashboardView: View {
                 let rightMiles = (rhs.dueOdometer ?? .greatestFiniteMagnitude) - (rhs.vehicle?.currentOdometer ?? 0)
                 return leftMiles < rightMiles
             }
+    }
+
+    private var binderSummary: String {
+        let expiring = documents.filter { $0.isExpired || $0.isExpiringSoon }.count
+        if documents.isEmpty {
+            return "Keep insurance, roadside numbers, and appliance specs on this device."
+        }
+        if expiring > 0 {
+            return "\(documents.count) stored · \(expiring) expired or expiring soon"
+        }
+        return "\(documents.count) stored across the garage"
     }
 
     private func startAddRecord() {

@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(StoreManager.self) private var store
     @Query(sort: \Vehicle.createdAt) private var vehicles: [Vehicle]
+    @Query(sort: \TripChecklist.sortOrder) private var checklists: [TripChecklist]
 
     @AppStorage("defaultDistanceUnit") private var defaultDistanceUnit = DistanceUnit.miles.rawValue
     @State private var showPaywall = false
@@ -57,7 +58,7 @@ struct SettingsView: View {
                     if let backupError {
                         Text(backupError).font(.footnote).foregroundStyle(.red)
                     }
-                    Text("The CSV includes vehicles, service records, and reminders. Receipt photos stay in the app database on this device.")
+                    Text("The CSV includes vehicles, service records, reminders, Rig Binder details, and checklists. Photos and PDFs stay in the app database on this device. You can export CSV or PDF anytime.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -71,13 +72,13 @@ struct SettingsView: View {
 
                 Section("Sample Data") {
                     Button("Load Sample RV") { showSampleConfirm = true }
-                    Text("Adds a sample Class B van with service history and reminders for screenshots and testing.")
+                    Text("Adds a sample Class B van with service history, reminders, and Rig Binder documents for screenshots and testing.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
 
                 Section("Privacy") {
-                    Text("RigLog stores your RV profiles, maintenance logs, reminders, and receipt photos on this device. There is no account, no backend, and no analytics. Purchases are handled by Apple through StoreKit.")
+                    Text("RigLog stores your RV profiles, maintenance logs, reminders, Rig Binder documents, checklists, and attachments on this device. There is no account, no backend, and no analytics. Purchases are handled by Apple through StoreKit.")
                     Text("Nothing is uploaded to a RigLog server because RigLog does not operate one.")
                         .foregroundStyle(.secondary)
                 }
@@ -103,7 +104,7 @@ struct SettingsView: View {
 
     private func prepareBackup() {
         do {
-            backupURL = try CSVExportService.writeTemporaryBackup(vehicles: vehicles)
+            backupURL = try CSVExportService.writeTemporaryBackup(vehicles: vehicles, checklists: checklists)
             backupError = nil
         } catch {
             backupURL = nil

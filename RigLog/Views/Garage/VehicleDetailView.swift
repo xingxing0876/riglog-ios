@@ -30,6 +30,32 @@ struct VehicleDetailView: View {
                 }
             }
 
+            Section("Rig Binder") {
+                NavigationLink {
+                    RigBinderView(vehicle: vehicle)
+                } label: {
+                    HStack {
+                        Label("Documents & Equipment", systemImage: "folder.fill")
+                        Spacer()
+                        Text("\(vehicle.documents.count)")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if vehicle.documents.isEmpty {
+                    Text("Store insurance, registration, roadside numbers, manuals, and appliance specs offline.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(vehicle.documents.sorted(by: { $0.createdAt > $1.createdAt }).prefix(3), id: \.id) { document in
+                        NavigationLink {
+                            RigDocumentDetailView(document: document)
+                        } label: {
+                            RigDocumentRow(document: document)
+                        }
+                    }
+                }
+            }
+
             Section("Actions") {
                 Button("Update Odometer", systemImage: "speedometer") { showOdometer = true }
                 Button("Log Service", systemImage: "wrench.and.screwdriver") { showAddRecord = true }

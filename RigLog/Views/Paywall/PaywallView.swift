@@ -18,7 +18,9 @@ struct PaywallView: View {
 
                     VStack(alignment: .leading, spacing: 16) {
                         benefit(symbol: "bus.fill", title: "Unlimited RVs", detail: "Keep every coach, trailer, and van in one garage.")
+                        benefit(symbol: "folder.fill", title: "Unlimited Rig Binder", detail: "Store insurance, registration, roadside contacts, manuals, and appliance specs offline. Free accounts include 3 documents.")
                         benefit(symbol: "doc.richtext.fill", title: "Clean Resale History PDF Export", detail: "Share an unwatermarked maintenance history with buyers and dealers.")
+                        benefit(symbol: "square.and.arrow.up", title: "No lock-in: export CSV/PDF anytime", detail: "Back up vehicles, service history, reminders, Rig Binder details, and checklists whenever you want.")
                         benefit(symbol: "heart.fill", title: "Support Indie Development", detail: "A single purchase funds continued updates. No ads and no account.")
                     }
                     .rigLogCard()

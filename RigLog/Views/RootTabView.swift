@@ -14,6 +14,9 @@ struct RootTabView: View {
             LogbookView()
                 .tabItem { Label("Logbook", systemImage: "book.closed.fill") }
 
+            ChecklistsView()
+                .tabItem { Label("Checklists", systemImage: "checklist") }
+
             GarageView()
                 .tabItem { Label("Garage", systemImage: "bus.fill") }
 
@@ -21,6 +24,7 @@ struct RootTabView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
         }
         .onAppear {
+            ChecklistSeeder.seedIfNeeded(context: modelContext)
             WidgetSnapshotWriter.refresh(vehicles: vehicles)
         }
         .onChange(of: scenePhase) { _, phase in
@@ -37,5 +41,15 @@ struct RootTabView: View {
 #Preview {
     RootTabView()
         .environment(StoreManager())
-        .modelContainer(for: [Vehicle.self, MaintenanceRecord.self, MaintenanceReminder.self], inMemory: true)
+        .modelContainer(
+            for: [
+                Vehicle.self,
+                MaintenanceRecord.self,
+                MaintenanceReminder.self,
+                RigDocument.self,
+                TripChecklist.self,
+                ChecklistItem.self
+            ],
+            inMemory: true
+        )
 }

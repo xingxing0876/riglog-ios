@@ -15,14 +15,14 @@ RV Maintenance Log & Reminders
 (100 characters max)
 
 ```
-RV,camper,maintenance,log,reminder,odometer,generator,PDF,travel trailer,fifth wheel,van,awning
+RV,camper,maintenance,log,checklist,reminder,PDF,insurance,travel trailer,fifth wheel,van
 ```
 
-Character count: 95
+Character count: 89
 
 ## Promotional Text
 
-Pay once, own forever. Log RV service, track overdue reminders, and export a clean resale history PDF. No subscription, no account, no cloud.
+Pay once, own forever. Log RV service, keep insurance and roadside docs in Rig Binder, run trip checklists, and export CSV/PDF anytime. No subscription, no account, no cloud.
 
 ## Description
 
@@ -34,6 +34,19 @@ GARAGE
 • Save each RV with type, year, make, model, VIN, plate, odometer, and generator hours
 • Update mileage in seconds after a travel day
 • Free accounts include one RV; RigLog Pro unlocks unlimited vehicles
+
+RIG BINDER
+• Store insurance, registration, roadside assistance, owner's manuals, warranties, and appliance or equipment specs with each RV
+• Attach a photo or PDF and view it offline
+• Keep policy numbers, model/serial numbers, expiration dates, and roadside phone numbers in one vault
+• Tap to call roadside assistance when the saved reference is a phone number
+• Free accounts include 3 documents across the garage; RigLog Pro unlocks unlimited Rig Binder storage
+
+TRIP & SEASONAL CHECKLISTS
+• Start with Pre-Trip Safety, Camp Setup, Departure & Pack-Up, and Winterization lists
+• Check items off with one tap, then reset the list for the next trip
+• Add, delete, and reorder custom items, or create your own checklists
+• Progress shows how many steps are done before you pull out or pack up
 
 SERVICE LOGBOOK
 • Record date, mileage, generator hours, cost, DIY or shop, notes, and receipt photos
@@ -47,10 +60,11 @@ REMINDERS THAT MATCH HOW RVs ARE USED
 • Mark a task complete, optionally save the service record, and RigLog advances the next due date or mileage
 • Local notifications stay on your device
 
-RESALE-READY PDF
+RESALE-READY PDF AND CSV BACKUP
 • Export a clean US Letter maintenance history for buyers and dealers
 • Includes RV identity, VIN, odometer, spend summary, and a chronological service table
 • Preview the PDF for free; RigLog Pro unlocks unwatermarked export and sharing
+• No lock-in: export CSV/PDF anytime, including Rig Binder details and checklists in the CSV backup
 
 HOME SCREEN WIDGET
 • See the next overdue or upcoming task for your primary RV
@@ -60,7 +74,7 @@ RigLog does not collect data, show ads, or require a login. RigLog Pro is a one-
 
 ## What’s New (1.0.0)
 
-First release of RigLog: RV garage, maintenance logbook, mileage and date reminders, resale PDF export, Home Screen widget, and a one-time Pro unlock.
+First release of RigLog: RV garage, maintenance logbook, mileage and date reminders, Rig Binder document vault, resettable trip checklists, resale PDF export, CSV backup, Home Screen widget, and a one-time Pro unlock.
 
 ## Privacy Policy
 
@@ -80,14 +94,16 @@ The app stores the information you enter so it can function:
 - RV profiles (name, type, year, make, model, VIN, license plate, odometer, generator hours, notes)
 - Maintenance records, costs, notes, and optional receipt photos
 - Maintenance reminders
+- Rig Binder documents, including titles, categories, reference numbers, expiration dates, notes, and optional photo or PDF attachments
+- Trip and seasonal checklists and item completion state
 - App preferences such as the default distance unit
 - A lightweight widget snapshot used only to display the next maintenance task
 
 This information remains in the app’s on-device database and, for the widget, in an App Group container on the same device.
 
-### Photos
+### Photos and files
 
-If you attach a receipt or service photo, RigLog reads the image you pick, compresses it, and stores it with the maintenance record on your device. Photos are not uploaded.
+If you attach a receipt, service photo, or Rig Binder photo, RigLog reads the image you pick, compresses it, and stores it with the record on your device. If you attach a PDF to a Rig Binder document, RigLog copies the file you choose into the on-device database. Photos and PDFs are not uploaded.
 
 ### Notifications
 
@@ -107,7 +123,7 @@ RigLog is not directed at children under 13 and does not knowingly collect perso
 
 ### Your choices
 
-You can edit or delete RVs, records, reminders, and photos in the app. Deleting the app removes its on-device data, subject to iOS backup behavior you control in Apple settings.
+You can edit or delete RVs, records, reminders, Rig Binder documents, checklists, photos, and PDFs in the app. You can export a CSV backup or maintenance PDF at any time. Deleting the app removes its on-device data, subject to iOS backup behavior you control in Apple settings.
 
 ### Changes
 
@@ -133,20 +149,22 @@ RigLog is an offline RV maintenance log. For help with purchases, use Restore Pu
 
 Capture on a 6.7-inch iPhone simulator (and 6.5-inch if required) in light mode unless noted. Load the sample RV first.
 
-1. **Dashboard urgency** — Dashboard with Overdue, Due Soon, and Upcoming reminders plus the spending card.
+1. **Dashboard urgency** — Dashboard with Overdue, Due Soon, and Upcoming reminders plus the spending card, Rig Binder card, and checklist progress.
 2. **Logbook history** — Logbook showing search, category chips, and several service rows with costs.
 3. **Quick templates** — RV Templates sheet listing Roof Seal Inspection, Oil & Filter Change, and other one-tap tasks.
 4. **Service form with receipt** — Log Service form filled from a template, with a receipt photo attached.
-5. **Garage profile** — Garage list and an RV detail screen showing VIN, odometer, generator hours, and reminders.
-6. **Mark completed** — Mark Completed sheet with the option to create a maintenance record.
-7. **Resale PDF preview** — PDF preview of the maintenance history. Capture one free watermarked preview and one Pro clean preview if possible.
-8. **Paywall** — RigLog Pro sheet with “Pay once, own forever. No subscriptions.” and the $12.99 unlock button.
-9. **Widget** — Home Screen with the Medium RigLog widget showing the next task.
-10. **Dark Mode dashboard** — Dashboard in Dark Mode to show Dynamic Type-friendly contrast.
-11. **Settings privacy** — Settings screen showing Pro status, CSV backup, and the on-device privacy note.
+5. **Garage profile** — Garage list and an RV detail screen showing VIN, odometer, generator hours, Rig Binder, and reminders.
+6. **Rig Binder** — Vehicle Rig Binder listing Roadside Assistance, insurance with an expiration date, and appliance specs.
+7. **Trip checklist** — Checklists tab showing Pre-Trip Safety progress, checked items, and the Reset Checklist action.
+8. **Mark completed** — Mark Completed sheet with the option to create a maintenance record.
+9. **Resale PDF preview** — PDF preview of the maintenance history. Capture one free watermarked preview and one Pro clean preview if possible.
+10. **Paywall** — RigLog Pro sheet with “Pay once, own forever. No subscriptions.”, Rig Binder, “No lock-in: export CSV/PDF anytime”, and the $12.99 unlock button.
+11. **Widget** — Home Screen with the Medium RigLog widget showing the next task.
+12. **Dark Mode dashboard** — Dashboard in Dark Mode to show Dynamic Type-friendly contrast.
+13. **Settings privacy** — Settings screen showing Pro status, CSV backup, and the on-device privacy note.
 
 Optional iPad shots: Garage split-friendly list and PDF preview in landscape.
 
 ## Review notes
 
-RigLog is fully functional offline. No login is required. To test Pro, use the StoreKit configuration `RigLog.storekit` or a Sandbox Apple ID. The non-consumable product ID is `com.riglog.app.pro`. Load Sample RV from Settings to populate demo data. Notification permission is requested when saving a reminder with alerts enabled.
+RigLog is fully functional offline. No login is required. To test Pro, use the StoreKit configuration `RigLog.storekit` or a Sandbox Apple ID. The non-consumable product ID is `com.riglog.app.pro`. Load Sample RV from Settings to populate demo data, including Rig Binder documents. Free accounts can store 3 Rig Binder documents; adding a fourth opens the paywall. Notification permission is requested when saving a reminder with alerts enabled. PDF import uses the system file picker and does not require extra entitlements.

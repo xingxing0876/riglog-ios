@@ -23,6 +23,9 @@ final class Vehicle {
     @Relationship(deleteRule: .cascade, inverse: \MaintenanceReminder.vehicle)
     var reminders: [MaintenanceReminder]
 
+    @Relationship(deleteRule: .cascade, inverse: \RigDocument.vehicle)
+    var documents: [RigDocument]
+
     var rvType: RVType {
         get { RVType(rawValue: rvTypeRaw) ?? .classC }
         set { rvTypeRaw = newValue.rawValue }
@@ -54,7 +57,8 @@ final class Vehicle {
         notes: String = "",
         createdAt: Date = Date(),
         records: [MaintenanceRecord] = [],
-        reminders: [MaintenanceReminder] = []
+        reminders: [MaintenanceReminder] = [],
+        documents: [RigDocument] = []
     ) {
         self.id = id
         self.name = name
@@ -71,6 +75,7 @@ final class Vehicle {
         self.createdAt = createdAt
         self.records = records
         self.reminders = reminders
+        self.documents = documents
     }
 }
 

@@ -2,6 +2,7 @@ import Foundation
 
 enum ProAccess {
     static let freeVehicleLimit = 1
+    static let freeDocumentLimit = 3
     static let productID = "com.riglog.app.pro"
     static let fallbackPrice = "$12.99"
 
@@ -11,5 +12,13 @@ enum ProAccess {
 
     static func requiresPaywallToAddVehicle(currentCount: Int, isPro: Bool) -> Bool {
         !canAddVehicle(currentCount: currentCount, isPro: isPro)
+    }
+
+    static func canAddDocument(currentCount: Int, isPro: Bool) -> Bool {
+        isPro || currentCount < freeDocumentLimit
+    }
+
+    static func requiresPaywallToAddDocument(currentCount: Int, isPro: Bool) -> Bool {
+        !canAddDocument(currentCount: currentCount, isPro: isPro)
     }
 }

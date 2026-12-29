@@ -1,10 +1,10 @@
 # RigLog
 
-Offline-first iOS RV and camper maintenance log. Track service history, mileage and date reminders, generator hours, and export a resale-ready PDF. RigLog Pro is a one-time StoreKit 2 buyout. There is no backend, login, or subscription.
+Offline-first iOS RV and camper maintenance log. Track service history, mileage and date reminders, generator hours, Rig Binder documents, trip checklists, and export a resale-ready PDF. RigLog Pro is a one-time StoreKit 2 buyout. There is no backend, login, or subscription.
 
 ## Requirements
 
-- macOS with **Xcode 15.0 or later** (iOS 17 SDK)
+- macOS with **Xcode 15.0 or later** (iOS 17 SDK). The project is compatible with **Xcode 16.4**.
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.38 or later
 - An Apple ID for Simulator builds; a paid Apple Developer team for device, App Group, and App Store distribution
 - iOS 17.0+ deployment target, Swift 5.10+
@@ -34,7 +34,7 @@ Then in Xcode:
 6. Choose an iPhone simulator running iOS 17 or later.
 7. Press **Run**.
 
-On first launch, use **Load Sample RV** on Dashboard, Logbook, Garage, or Settings to populate a Class B van with service history and reminders.
+On first launch, RigLog seeds four trip and seasonal checklists. Use **Load Sample RV** on Dashboard, Logbook, Garage, or Settings to populate a Class B van with service history, reminders, and Rig Binder documents.
 
 ### StoreKit testing
 
@@ -52,7 +52,7 @@ In Xcode, select the **RigLog** scheme and press **Command-U**, or:
 xcodebuild test -scheme RigLog -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
-`RigLogTests` covers reminder urgency (overdue / due soon / upcoming by date and mileage), spending summaries, and next-due calculation.
+`RigLogTests` covers reminder urgency (overdue / due soon / upcoming by date and mileage), spending summaries, next-due calculation, Rig Binder free-document limits, and checklist progress/reset.
 
 ### Home Screen widget
 
@@ -66,21 +66,23 @@ If the App Group is not provisioned yet, the widget shows a safe fallback instea
 
 | Target | Role |
 | --- | --- |
-| `RigLog` | SwiftUI app, SwiftData store, StoreKit 2, PDF export, notifications |
+| `RigLog` | SwiftUI app, SwiftData store, StoreKit 2, PDF export, notifications, Rig Binder, checklists |
 | `RigLogWidget` | WidgetKit extension reading the shared snapshot |
-| `RigLogTests` | Unit tests for urgency, spending, and next-due logic |
+| `RigLogTests` | Unit tests for urgency, spending, next-due, Pro document limits, and checklist progress |
 
 Regenerate the Xcode project after editing `project.yml`. Do not hand-edit `RigLog.xcodeproj`.
 
 ## Architecture
 
-- **UI**: SwiftUI `TabView` with Dashboard, Logbook, Garage, and Settings.
-- **Persistence**: SwiftData models `Vehicle`, `MaintenanceRecord`, and `MaintenanceReminder`. Receipt photos use `@Attribute(.externalStorage)` after JPEG compression.
+- **UI**: SwiftUI `TabView` with Dashboard, Logbook, Checklists, Garage, and Settings.
+- **Persistence**: SwiftData models `Vehicle`, `MaintenanceRecord`, `MaintenanceReminder`, `RigDocument`, `TripChecklist`, and `ChecklistItem`. Receipt photos and binder attachments use `@Attribute(.externalStorage)` after JPEG compression for images.
 - **Purchases**: `@MainActor` `@Observable` `StoreManager` loads `com.riglog.app.pro`, listens to `Transaction.updates`, verifies transactions, and restores purchases.
-- **Free vs Pro**: Free users manage one RV and can preview a watermarked resale PDF. Pro unlocks unlimited RVs and clean PDF export/sharing.
+- **Free vs Pro**: Free users manage one RV, store up to 3 Rig Binder documents, and can preview a watermarked resale PDF. Pro unlocks unlimited RVs, unlimited binder documents, and clean PDF export/sharing. CSV and PDF export remain available so there is no lock-in.
+- **Rig Binder**: Each RV keeps insurance, registration, roadside contacts, manuals, warranties, and appliance specs, with photo or PDF attachments stored on device.
+- **Checklists**: Starter Pre-Trip, Camp Setup, Departure, and Winterization lists can be checked off, edited, and reset for the next trip.
 - **Reminders**: Local notifications via `UNUserNotificationCenter`. Permission is requested when a reminder with alerts is saved.
 - **Widget**: The app writes a lightweight JSON snapshot to the App Group `UserDefaults` whenever vehicles or reminders change.
-- **Export**: `UIGraphicsPDFRenderer` builds a multi-page US Letter history. CSV backup is available from Settings.
+- **Export**: `UIGraphicsPDFRenderer` builds a multi-page US Letter history. CSV backup, including binder details and checklists, is available from Settings.
 
 ## App Store Connect setup
 
@@ -92,7 +94,7 @@ Regenerate the Xcode project after editing `project.yml`. Do not hand-edit `RigL
    - Product ID: `com.riglog.app.pro`
    - Reference name: `RigLog Pro`
    - Price: **$12.99** (or the equivalent tier)
-   - Localization: display name **RigLog Pro**, description **Unlock unlimited RVs and clean resale PDF exports. Pay once, own forever.**
+   - Localization: display name **RigLog Pro**, description **Unlock unlimited RVs, unlimited Rig Binder documents, and clean resale PDF exports. Pay once, own forever.**
 6. Submit the IAP with the first app version. Add a review screenshot of the paywall.
 7. Use the metadata, privacy policy, and screenshot shot list in [`docs/app-store-metadata.md`](docs/app-store-metadata.md).
 8. In the app privacy questionnaire, declare **Data Not Collected**. RigLog has no account, analytics, or server.

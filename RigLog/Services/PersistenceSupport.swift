@@ -6,7 +6,10 @@ enum RigLogSchema {
         let schema = Schema([
             Vehicle.self,
             MaintenanceRecord.self,
-            MaintenanceReminder.self
+            MaintenanceReminder.self,
+            RigDocument.self,
+            TripChecklist.self,
+            ChecklistItem.self
         ])
         let stored = ModelConfiguration("RigLogStore", schema: schema, isStoredInMemoryOnly: false)
         do {
