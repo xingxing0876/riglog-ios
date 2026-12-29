@@ -4,6 +4,7 @@ import SwiftUI
 struct MaintenanceRecordFormView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(SupportedCurrency.storageKey) private var defaultCurrencyCode = SupportedCurrency.defaultCode
 
     let vehicle: Vehicle
     var record: MaintenanceRecord?
@@ -15,7 +16,7 @@ struct MaintenanceRecordFormView: View {
     @State private var odometerText = ""
     @State private var generatorHoursText = ""
     @State private var costText = ""
-    @State private var currencyCode = Locale.current.currency?.identifier ?? "USD"
+    @State private var currencyCode = SupportedCurrency.defaultCode
     @State private var isDIY = true
     @State private var serviceProvider = ""
     @State private var notes = ""
@@ -99,7 +100,7 @@ struct MaintenanceRecordFormView: View {
 
                 Section("Cost") {
                     LabeledInputField(
-                        label: "Cost (\(currencyCode.isEmpty ? "USD" : currencyCode))",
+                        label: "Cost (\(SupportedCurrency.normalizedCode(currencyCode)))",
                         text: $costText,
                         keyboardType: .decimalPad
                     )
@@ -110,11 +111,11 @@ struct MaintenanceRecordFormView: View {
                         }
                     }
                     ValidationMessageText(message: InputValidator.validateCost(costText).message)
-                    LabeledInputField(
-                        label: "Currency",
-                        text: $currencyCode,
-                        autocapitalization: .characters
-                    )
+                    Picker("Currency", selection: $currencyCode) {
+                        ForEach(SupportedCurrency.pickerCodes(including: currencyCode), id: \.self) { code in
+                            Text(SupportedCurrency.displayLabel(for: code)).tag(code)
+                        }
+                    }
                     Toggle("DIY", isOn: $isDIY)
                     if !isDIY {
                         TextField("Service Provider", text: $serviceProvider)
@@ -208,12 +209,13 @@ struct MaintenanceRecordFormView: View {
             odometerText = String(format: "%.0f", record.odometerAtService)
             generatorHoursText = String(format: "%.1f", record.generatorHoursAtService)
             costText = record.cost == 0 ? "" : String(format: "%.2f", record.cost)
-            currencyCode = record.currencyCode
+            currencyCode = SupportedCurrency.normalizedCode(record.currencyCode)
             isDIY = record.isDIY
             serviceProvider = record.serviceProvider
             notes = record.notes
             receiptImageData = record.receiptImageData
         } else {
+            currencyCode = SupportedCurrency.resolvedDefault(storedCode: defaultCurrencyCode)
             odometerText = String(format: "%.0f", vehicle.currentOdometer)
             generatorHoursText = String(format: "%.1f", vehicle.generatorHours)
             if let template {
@@ -244,7 +246,7 @@ struct MaintenanceRecordFormView: View {
         let trimmed = InputValidator.trimmed(title)
         let odometer = Double(odometerValue)
         let cost = InputValidator.parsedCost(costText)
-        let currency = currencyCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let currency = SupportedCurrency.normalizedCode(currencyCode)
 
         let target = record ?? MaintenanceRecord(title: trimmed, vehicle: vehicle)
         if record == nil {
@@ -256,7 +258,7 @@ struct MaintenanceRecordFormView: View {
         target.odometerAtService = odometer
         target.generatorHoursAtService = hours
         target.cost = cost
-        target.currencyCode = currency.isEmpty ? "USD" : currency
+        target.currencyCode = currency
         target.isDIY = isDIY
         target.serviceProvider = isDIY ? "" : InputValidator.trimmed(serviceProvider)
         target.notes = notes

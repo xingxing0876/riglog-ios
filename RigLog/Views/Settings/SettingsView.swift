@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Query(sort: \TripChecklist.sortOrder) private var checklists: [TripChecklist]
 
     @AppStorage("defaultDistanceUnit") private var defaultDistanceUnit = DistanceUnit.miles.rawValue
+    @AppStorage(SupportedCurrency.storageKey) private var defaultCurrencyCode = SupportedCurrency.defaultCode
     @State private var showPaywall = false
     @State private var backupURL: URL?
     @State private var backupError: String?
@@ -25,6 +26,14 @@ struct SettingsView: View {
                         }
                     }
                     Text("New RVs use this unit. Existing profiles keep the unit saved on each vehicle.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Picker("Default Currency", selection: $defaultCurrencyCode) {
+                        ForEach(SupportedCurrency.allCases) { currency in
+                            Text(currency.displayLabel).tag(currency.rawValue)
+                        }
+                    }
+                    Text("New service records use this currency. Existing records keep the currency saved on each entry.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -96,6 +105,7 @@ struct SettingsView: View {
                 Button("Load Sample RV") { loadSample() }
             }
             .task {
+                defaultCurrencyCode = SupportedCurrency.resolvedDefault(storedCode: defaultCurrencyCode)
                 await refreshNotificationStatus()
                 await store.refresh()
             }

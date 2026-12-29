@@ -4,6 +4,7 @@ import SwiftUI
 struct MarkCompletedSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(SupportedCurrency.storageKey) private var defaultCurrencyCode = SupportedCurrency.defaultCode
 
     let reminder: MaintenanceReminder
 
@@ -11,6 +12,7 @@ struct MarkCompletedSheet: View {
     @State private var odometerText = ""
     @State private var createRecord = true
     @State private var costText = ""
+    @State private var currencyCode = SupportedCurrency.defaultCode
     @State private var isDIY = true
     @State private var serviceProvider = ""
     @State private var notes = ""
@@ -56,7 +58,7 @@ struct MarkCompletedSheet: View {
                     Toggle("Create a maintenance record", isOn: $createRecord)
                     if createRecord {
                         LabeledInputField(
-                            label: "Cost (\(Locale.current.currency?.identifier ?? "USD"))",
+                            label: "Cost (\(SupportedCurrency.normalizedCode(currencyCode)))",
                             text: $costText,
                             keyboardType: .decimalPad
                         )
@@ -67,6 +69,11 @@ struct MarkCompletedSheet: View {
                             }
                         }
                         ValidationMessageText(message: InputValidator.validateCost(costText).message)
+                        Picker("Currency", selection: $currencyCode) {
+                            ForEach(SupportedCurrency.pickerCodes(including: currencyCode), id: \.self) { code in
+                                Text(SupportedCurrency.displayLabel(for: code)).tag(code)
+                            }
+                        }
                         Toggle("DIY", isOn: $isDIY)
                         if !isDIY {
                             TextField("Service Provider", text: $serviceProvider)
@@ -97,6 +104,7 @@ struct MarkCompletedSheet: View {
             .onAppear {
                 odometerText = String(format: "%.0f", reminder.vehicle?.currentOdometer ?? 0)
                 notes = reminder.notes
+                currencyCode = SupportedCurrency.resolvedDefault(storedCode: defaultCurrencyCode)
                 formReady = true
             }
         }
@@ -152,7 +160,7 @@ struct MarkCompletedSheet: View {
                 odometerAtService: odometer,
                 generatorHoursAtService: vehicle.generatorHours,
                 cost: cost,
-                currencyCode: Locale.current.currency?.identifier ?? "USD",
+                currencyCode: SupportedCurrency.normalizedCode(currencyCode),
                 isDIY: isDIY,
                 serviceProvider: isDIY ? "" : InputValidator.trimmed(serviceProvider),
                 notes: notes,

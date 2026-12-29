@@ -19,7 +19,7 @@ struct SpendingSummary: Equatable, Sendable {
         allTimeTotal: 0,
         recordCount: 0,
         annualRecordCount: 0,
-        currencyCode: Locale.current.currency?.identifier ?? "USD",
+        currencyCode: SupportedCurrency.defaultCode,
         hasMixedCurrencies: false
     )
 }
@@ -29,7 +29,7 @@ enum SpendingSummaryCalculator {
         lines: [SpendingLine],
         now: Date = Date(),
         calendar: Calendar = .current,
-        fallbackCurrency: String = Locale.current.currency?.identifier ?? "USD"
+        fallbackCurrency: String = SupportedCurrency.defaultCode
     ) -> SpendingSummary {
         guard !lines.isEmpty else {
             return SpendingSummary(

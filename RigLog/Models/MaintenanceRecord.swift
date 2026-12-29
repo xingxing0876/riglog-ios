@@ -31,7 +31,7 @@ final class MaintenanceRecord {
         odometerAtService: Double = 0,
         generatorHoursAtService: Double = 0,
         cost: Double = 0,
-        currencyCode: String = Locale.current.currency?.identifier ?? "USD",
+        currencyCode: String = SupportedCurrency.defaultCode,
         isDIY: Bool = true,
         serviceProvider: String = "",
         notes: String = "",
