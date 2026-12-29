@@ -11,6 +11,9 @@ struct ChecklistFormView: View {
     @State private var title = ""
     @State private var subtitle = ""
     @State private var iconName = "checklist"
+    @State private var hasAttemptedSubmit = false
+    @State private var titleTouched = false
+    @State private var formReady = false
 
     private let iconChoices = [
         "checklist",
@@ -28,7 +31,18 @@ struct ChecklistFormView: View {
             Form {
                 Section("Checklist") {
                     TextField("Title", text: $title)
-                    ValidationMessageText(message: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxChecklistTitleLength, fieldName: "Checklist title").message)
+                        .onChange(of: title) { _, _ in
+                            if formReady { titleTouched = true }
+                        }
+                    ValidationMessageText(
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxChecklistTitleLength, fieldName: "Checklist title"),
+                            value: title,
+                            required: true,
+                            touched: titleTouched,
+                            submitted: hasAttemptedSubmit
+                        )
+                    )
                     TextField("Subtitle", text: $subtitle)
                     Picker("Icon", selection: $iconName) {
                         ForEach(iconChoices, id: \.self) { symbol in
@@ -45,10 +59,12 @@ struct ChecklistFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(!canSave)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                formReady = true
+            }
         }
     }
 
@@ -64,6 +80,7 @@ struct ChecklistFormView: View {
     }
 
     private func save() {
+        hasAttemptedSubmit = true
         guard canSave else { return }
         let trimmed = InputValidator.trimmed(title)
 

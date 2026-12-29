@@ -23,13 +23,29 @@ struct MaintenanceRecordFormView: View {
     @State private var createReminder = false
     @State private var reminderMonths = ""
     @State private var reminderDistance = ""
+    @State private var hasAttemptedSubmit = false
+    @State private var titleTouched = false
+    @State private var odometerTouched = false
+    @State private var hoursTouched = false
+    @State private var formReady = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Service") {
                     TextField("Title", text: $title)
-                    ValidationMessageText(message: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxServiceTitleLength).message)
+                        .onChange(of: title) { _, _ in
+                            if formReady { titleTouched = true }
+                        }
+                    ValidationMessageText(
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxServiceTitleLength),
+                            value: title,
+                            required: true,
+                            touched: titleTouched,
+                            submitted: hasAttemptedSubmit
+                        )
+                    )
                     Picker("Category", selection: $category) {
                         ForEach(MaintenanceCategory.allCases) { item in
                             Label(item.rawValue, systemImage: item.symbolName).tag(item)
@@ -37,38 +53,68 @@ struct MaintenanceRecordFormView: View {
                     }
                     DatePicker("Date", selection: $serviceDate, in: ...Date(), displayedComponents: .date)
                     ValidationMessageText(message: InputValidator.validateServiceDate(serviceDate).message)
-                    TextField("Odometer (\(vehicle.distanceUnit.abbreviation))", text: $odometerText)
-                        .keyboardType(.numberPad)
-                        .onChange(of: odometerText) { _, newValue in
-                            let sanitized = InputValidator.sanitizeOdometerInput(newValue)
-                            if sanitized != newValue {
-                                odometerText = sanitized
-                            }
+                    LabeledInputField(
+                        label: "Odometer (\(vehicle.distanceUnit.abbreviation))",
+                        text: $odometerText,
+                        keyboardType: .numberPad
+                    )
+                    .onChange(of: odometerText) { _, newValue in
+                        let sanitized = InputValidator.sanitizeOdometerInput(newValue)
+                        if sanitized != newValue {
+                            odometerText = sanitized
                         }
-                    ValidationMessageText(message: InputValidator.validateOdometer(odometerText).message)
-                    TextField("Generator Hours", text: $generatorHoursText)
-                        .keyboardType(.decimalPad)
-                        .onChange(of: generatorHoursText) { _, newValue in
-                            let sanitized = InputValidator.sanitizeDecimalInput(newValue, maxFractionDigits: 1)
-                            if sanitized != newValue {
-                                generatorHoursText = sanitized
-                            }
+                        if formReady { odometerTouched = true }
+                    }
+                    ValidationMessageText(
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateOdometer(odometerText),
+                            value: odometerText,
+                            required: true,
+                            touched: odometerTouched,
+                            submitted: hasAttemptedSubmit
+                        )
+                    )
+                    LabeledInputField(
+                        label: "Generator Hours",
+                        text: $generatorHoursText,
+                        keyboardType: .decimalPad
+                    )
+                    .onChange(of: generatorHoursText) { _, newValue in
+                        let sanitized = InputValidator.sanitizeDecimalInput(newValue, maxFractionDigits: 1)
+                        if sanitized != newValue {
+                            generatorHoursText = sanitized
                         }
-                    ValidationMessageText(message: InputValidator.validateGeneratorHours(generatorHoursText).message)
+                        if formReady { hoursTouched = true }
+                    }
+                    ValidationMessageText(
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateGeneratorHours(generatorHoursText),
+                            value: generatorHoursText,
+                            required: true,
+                            touched: hoursTouched,
+                            submitted: hasAttemptedSubmit
+                        )
+                    )
                 }
 
                 Section("Cost") {
-                    TextField("Cost", text: $costText)
-                        .keyboardType(.decimalPad)
-                        .onChange(of: costText) { _, newValue in
-                            let sanitized = InputValidator.sanitizeDecimalInput(newValue, maxFractionDigits: 2)
-                            if sanitized != newValue {
-                                costText = sanitized
-                            }
+                    LabeledInputField(
+                        label: "Cost (\(currencyCode.isEmpty ? "USD" : currencyCode))",
+                        text: $costText,
+                        keyboardType: .decimalPad
+                    )
+                    .onChange(of: costText) { _, newValue in
+                        let sanitized = InputValidator.sanitizeDecimalInput(newValue, maxFractionDigits: 2)
+                        if sanitized != newValue {
+                            costText = sanitized
                         }
+                    }
                     ValidationMessageText(message: InputValidator.validateCost(costText).message)
-                    TextField("Currency", text: $currencyCode)
-                        .textInputAutocapitalization(.characters)
+                    LabeledInputField(
+                        label: "Currency",
+                        text: $currencyCode,
+                        autocapitalization: .characters
+                    )
                     Toggle("DIY", isOn: $isDIY)
                     if !isDIY {
                         TextField("Service Provider", text: $serviceProvider)
@@ -88,15 +134,24 @@ struct MaintenanceRecordFormView: View {
                     Section("Follow-up Reminder") {
                         Toggle("Create a reminder after saving", isOn: $createReminder)
                         if createReminder {
-                            TextField("Repeat months", text: $reminderMonths)
-                                .keyboardType(.numberPad)
+                            LabeledInputField(
+                                label: "Repeat Every (months)",
+                                text: $reminderMonths,
+                                keyboardType: .numberPad
+                            )
                             ValidationMessageText(message: InputValidator.validateRepeatMonths(reminderMonths).message)
-                            TextField("Repeat distance (\(vehicle.distanceUnit.abbreviation))", text: $reminderDistance)
-                                .keyboardType(.decimalPad)
+                            LabeledInputField(
+                                label: "Repeat Every (\(vehicle.distanceUnit.abbreviation))",
+                                text: $reminderDistance,
+                                keyboardType: .decimalPad
+                            )
                             ValidationMessageText(message: InputValidator.validateRepeatMileage(reminderDistance).message)
-                            if InputValidator.trimmed(reminderMonths).isEmpty && InputValidator.trimmed(reminderDistance).isEmpty {
-                                ValidationMessageText(message: "Set a repeat interval in months, mileage, or both.")
-                            }
+                            ValidationMessageText(
+                                message: FormValidationDisplay.message(
+                                    for: missingRepeatIntervalOutcome,
+                                    submitted: hasAttemptedSubmit
+                                )
+                            )
                         }
                     }
                 }
@@ -109,11 +164,20 @@ struct MaintenanceRecordFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(!canSave)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                formReady = true
+            }
         }
+    }
+
+    private var missingRepeatIntervalOutcome: InputValidator.Outcome {
+        if InputValidator.trimmed(reminderMonths).isEmpty && InputValidator.trimmed(reminderDistance).isEmpty {
+            return .invalid("Set a repeat interval in months, mileage, or both.")
+        }
+        return .valid
     }
 
     private var canSave: Bool {
@@ -131,9 +195,7 @@ struct MaintenanceRecordFormView: View {
         if record == nil && createReminder {
             outcomes.append(InputValidator.validateRepeatMonths(reminderMonths))
             outcomes.append(InputValidator.validateRepeatMileage(reminderDistance))
-            if InputValidator.trimmed(reminderMonths).isEmpty && InputValidator.trimmed(reminderDistance).isEmpty {
-                outcomes.append(.invalid("Set a repeat interval in months, mileage, or both."))
-            }
+            outcomes.append(missingRepeatIntervalOutcome)
         }
         return InputValidator.firstInvalid(outcomes).isValid
     }
@@ -172,6 +234,7 @@ struct MaintenanceRecordFormView: View {
     }
 
     private func save() {
+        hasAttemptedSubmit = true
         guard canSave,
               let odometerValue = InputValidator.parseOdometer(odometerText),
               let hours = InputValidator.parseDecimal(generatorHoursText) else {

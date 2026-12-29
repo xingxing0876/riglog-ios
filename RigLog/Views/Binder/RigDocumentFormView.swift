@@ -29,20 +29,38 @@ struct RigDocumentFormView: View {
     @State private var showCameraUnavailable = false
     @State private var attachmentError: String?
     @State private var showPDFTooLarge = false
+    @State private var hasAttemptedSubmit = false
+    @State private var titleTouched = false
+    @State private var formReady = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Document") {
                     TextField("Title", text: $title)
-                    ValidationMessageText(message: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxDocumentTitleLength).message)
+                        .onChange(of: title) { _, _ in
+                            if formReady { titleTouched = true }
+                        }
+                    ValidationMessageText(
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxDocumentTitleLength),
+                            value: title,
+                            required: true,
+                            touched: titleTouched,
+                            submitted: hasAttemptedSubmit
+                        )
+                    )
                     Picker("Category", selection: $category) {
                         ForEach(DocumentCategory.allCases) { item in
                             Label(item.rawValue, systemImage: item.symbolName).tag(item)
                         }
                     }
-                    TextField(category.referencePlaceholder, text: $referenceNumber)
-                        .textInputAutocapitalization(.never)
+                    LabeledInputField(
+                        label: "Reference",
+                        text: $referenceNumber,
+                        prompt: category.referencePlaceholder,
+                        autocapitalization: .never
+                    )
                     ValidationMessageText(message: InputValidator.validateReferenceNumber(referenceNumber).message)
                     Toggle("Has expiration date", isOn: $hasExpiration)
                     if hasExpiration {
@@ -103,7 +121,6 @@ struct RigDocumentFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(!canSave)
                 }
             }
             .fileImporter(
@@ -142,7 +159,10 @@ struct RigDocumentFormView: View {
             } message: {
                 Text(InputValidator.pdfTooLargeMessage)
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                formReady = true
+            }
         }
     }
 
@@ -250,6 +270,7 @@ struct RigDocumentFormView: View {
             return
         }
 
+        hasAttemptedSubmit = true
         guard canSave else { return }
         if attachmentIsPDF, let attachmentData, !InputValidator.isPDFWithinLimit(attachmentData.count) {
             showPDFTooLarge = true

@@ -19,6 +19,11 @@ struct VehicleFormView: View {
     @State private var distanceUnit: DistanceUnit = .miles
     @State private var generatorHoursText = "0"
     @State private var notes = ""
+    @State private var hasAttemptedSubmit = false
+    @State private var nameTouched = false
+    @State private var odometerTouched = false
+    @State private var hoursTouched = false
+    @State private var formReady = false
 
     private var yearRange: [Int] {
         Array((InputValidator.minYear...InputValidator.maxYear()).reversed())
@@ -29,16 +34,30 @@ struct VehicleFormView: View {
             Form {
                 Section("Identity") {
                     TextField("RV Name", text: $name)
-                    ValidationMessageText(message: InputValidator.validateRequiredTitle(name, maxLength: InputValidator.maxNameLength, fieldName: "Name").message)
+                        .onChange(of: name) { _, _ in
+                            if formReady { nameTouched = true }
+                        }
+                    ValidationMessageText(
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateRequiredTitle(name, maxLength: InputValidator.maxNameLength, fieldName: "Name"),
+                            value: name,
+                            required: true,
+                            touched: nameTouched,
+                            submitted: hasAttemptedSubmit
+                        )
+                    )
                     Picker("Type", selection: $rvType) {
                         ForEach(RVType.allCases) { type in
                             Label(type.rawValue, systemImage: type.symbolName).tag(type)
                         }
                     }
-                    Picker("Year", selection: $year) {
-                        ForEach(yearRange, id: \.self) { value in
-                            Text(String(value)).tag(value)
+                    LabeledContent("Year") {
+                        Picker("Year", selection: $year) {
+                            ForEach(yearRange, id: \.self) { value in
+                                Text(String(value)).tag(value)
+                            }
                         }
+                        .labelsHidden()
                     }
                     ValidationMessageText(message: InputValidator.validateYear(year).message)
                     TextField("Make", text: $make)
@@ -74,24 +93,48 @@ struct VehicleFormView: View {
                             Text(unit.displayName).tag(unit)
                         }
                     }
-                    TextField("Current Odometer", text: $odometerText)
-                        .keyboardType(.numberPad)
-                        .onChange(of: odometerText) { _, newValue in
-                            let sanitized = InputValidator.sanitizeOdometerInput(newValue)
-                            if sanitized != newValue {
-                                odometerText = sanitized
-                            }
+                    LabeledInputField(
+                        label: "Odometer (\(distanceUnit.abbreviation))",
+                        text: $odometerText,
+                        keyboardType: .numberPad
+                    )
+                    .onChange(of: odometerText) { _, newValue in
+                        let sanitized = InputValidator.sanitizeOdometerInput(newValue)
+                        if sanitized != newValue {
+                            odometerText = sanitized
                         }
-                    ValidationMessageText(message: InputValidator.validateOdometer(odometerText).message)
-                    TextField("Generator Hours", text: $generatorHoursText)
-                        .keyboardType(.decimalPad)
-                        .onChange(of: generatorHoursText) { _, newValue in
-                            let sanitized = InputValidator.sanitizeDecimalInput(newValue, maxFractionDigits: 1)
-                            if sanitized != newValue {
-                                generatorHoursText = sanitized
-                            }
+                        if formReady { odometerTouched = true }
+                    }
+                    ValidationMessageText(
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateOdometer(odometerText),
+                            value: odometerText,
+                            required: true,
+                            touched: odometerTouched,
+                            submitted: hasAttemptedSubmit
+                        )
+                    )
+                    LabeledInputField(
+                        label: "Generator Hours",
+                        text: $generatorHoursText,
+                        keyboardType: .decimalPad
+                    )
+                    .onChange(of: generatorHoursText) { _, newValue in
+                        let sanitized = InputValidator.sanitizeDecimalInput(newValue, maxFractionDigits: 1)
+                        if sanitized != newValue {
+                            generatorHoursText = sanitized
                         }
-                    ValidationMessageText(message: InputValidator.validateGeneratorHours(generatorHoursText).message)
+                        if formReady { hoursTouched = true }
+                    }
+                    ValidationMessageText(
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateGeneratorHours(generatorHoursText),
+                            value: generatorHoursText,
+                            required: true,
+                            touched: hoursTouched,
+                            submitted: hasAttemptedSubmit
+                        )
+                    )
                 }
 
                 Section("Notes") {
@@ -108,10 +151,12 @@ struct VehicleFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(!canSave)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                formReady = true
+            }
         }
     }
 
@@ -148,6 +193,7 @@ struct VehicleFormView: View {
     }
 
     private func save() {
+        hasAttemptedSubmit = true
         guard canSave, let odometer = InputValidator.parseOdometer(odometerText),
               let hours = InputValidator.parseDecimal(generatorHoursText) else {
             return

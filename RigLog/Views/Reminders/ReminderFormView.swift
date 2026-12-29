@@ -18,13 +18,29 @@ struct ReminderFormView: View {
     @State private var intervalDistance = ""
     @State private var notificationsEnabled = true
     @State private var notes = ""
+    @State private var hasAttemptedSubmit = false
+    @State private var titleTouched = false
+    @State private var dueOdometerTouched = false
+    @State private var scheduleTouched = false
+    @State private var formReady = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Reminder") {
                     TextField("Title", text: $title)
-                    ValidationMessageText(message: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxServiceTitleLength).message)
+                        .onChange(of: title) { _, _ in
+                            if formReady { titleTouched = true }
+                        }
+                    ValidationMessageText(
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateRequiredTitle(title, maxLength: InputValidator.maxServiceTitleLength),
+                            value: title,
+                            required: true,
+                            touched: titleTouched,
+                            submitted: hasAttemptedSubmit
+                        )
+                    )
                     Picker("Category", selection: $category) {
                         ForEach(MaintenanceCategory.allCases) { item in
                             Text(item.rawValue).tag(item)
@@ -34,36 +50,64 @@ struct ReminderFormView: View {
 
                 Section("Next Due") {
                     Toggle("Due Date", isOn: $hasDueDate)
+                        .onChange(of: hasDueDate) { _, _ in
+                            if formReady { scheduleTouched = true }
+                        }
                     if hasDueDate {
                         DatePicker("Date", selection: $dueDate, displayedComponents: .date)
                     }
                     Toggle("Due Mileage", isOn: $hasDueOdometer)
+                        .onChange(of: hasDueOdometer) { _, _ in
+                            if formReady { scheduleTouched = true }
+                        }
                     if hasDueOdometer {
-                        TextField("Odometer (\(vehicle.distanceUnit.abbreviation))", text: $dueOdometer)
-                            .keyboardType(.numberPad)
-                            .onChange(of: dueOdometer) { _, newValue in
-                                let sanitized = InputValidator.sanitizeOdometerInput(newValue)
-                                if sanitized != newValue {
-                                    dueOdometer = sanitized
-                                }
+                        LabeledInputField(
+                            label: "Due Odometer (\(vehicle.distanceUnit.abbreviation))",
+                            text: $dueOdometer,
+                            keyboardType: .numberPad
+                        )
+                        .onChange(of: dueOdometer) { _, newValue in
+                            let sanitized = InputValidator.sanitizeOdometerInput(newValue)
+                            if sanitized != newValue {
+                                dueOdometer = sanitized
                             }
-                        ValidationMessageText(message: InputValidator.validateOdometer(dueOdometer, fieldName: "Due mileage").message)
+                            if formReady { dueOdometerTouched = true }
+                        }
+                        ValidationMessageText(
+                            message: FormValidationDisplay.message(
+                                for: InputValidator.validateOdometer(dueOdometer, fieldName: "Due mileage"),
+                                value: dueOdometer,
+                                required: true,
+                                touched: dueOdometerTouched,
+                                submitted: hasAttemptedSubmit
+                            )
+                        )
                     }
                     ValidationMessageText(
-                        message: InputValidator.validateDueSchedule(
-                            hasDueDate: hasDueDate,
-                            hasDueOdometer: hasDueOdometer,
-                            dueOdometerText: dueOdometer
-                        ).message
+                        message: FormValidationDisplay.message(
+                            for: InputValidator.validateDueSchedule(
+                                hasDueDate: hasDueDate,
+                                hasDueOdometer: hasDueOdometer,
+                                dueOdometerText: dueOdometer
+                            ),
+                            submitted: hasAttemptedSubmit,
+                            touched: scheduleTouched && !hasDueDate && !hasDueOdometer
+                        )
                     )
                 }
 
                 Section("Repeat Interval") {
-                    TextField("Months", text: $intervalMonths)
-                        .keyboardType(.numberPad)
+                    LabeledInputField(
+                        label: "Repeat Every (months)",
+                        text: $intervalMonths,
+                        keyboardType: .numberPad
+                    )
                     ValidationMessageText(message: InputValidator.validateRepeatMonths(intervalMonths).message)
-                    TextField("Distance (\(vehicle.distanceUnit.abbreviation))", text: $intervalDistance)
-                        .keyboardType(.decimalPad)
+                    LabeledInputField(
+                        label: "Repeat Every (\(vehicle.distanceUnit.abbreviation))",
+                        text: $intervalDistance,
+                        keyboardType: .decimalPad
+                    )
                     ValidationMessageText(message: InputValidator.validateRepeatMileage(intervalDistance).message)
                     Text("Leave an interval blank for a one-time reminder. Completing a repeating reminder advances the next due date and/or mileage.")
                         .font(.footnote)
@@ -91,10 +135,12 @@ struct ReminderFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(!canSave)
                 }
             }
-            .onAppear(perform: populate)
+            .onAppear {
+                populate()
+                formReady = true
+            }
         }
     }
 
@@ -127,6 +173,7 @@ struct ReminderFormView: View {
     }
 
     private func save() {
+        hasAttemptedSubmit = true
         guard canSave else { return }
 
         let trimmed = InputValidator.trimmed(title)
