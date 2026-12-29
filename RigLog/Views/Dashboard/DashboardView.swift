@@ -1,0 +1,190 @@
+import SwiftData
+import SwiftUI
+
+struct DashboardView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(StoreManager.self) private var store
+    @Query(sort: \Vehicle.createdAt) private var vehicles: [Vehicle]
+    @Query(sort: \MaintenanceReminder.createdAt) private var reminders: [MaintenanceReminder]
+    @Query(sort: \MaintenanceRecord.serviceDate, order: .reverse) private var records: [MaintenanceRecord]
+
+    @State private var showAddRecord = false
+    @State private var showAddReminder = false
+    @State private var showAddVehicle = false
+    @State private var showPaywall = false
+    @State private var completingReminder: MaintenanceReminder?
+    @State private var selectedVehicleForRecord: Vehicle?
+    @State private var selectedVehicleForReminder: Vehicle?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if vehicles.isEmpty {
+                    EmptyStateView(
+                        symbolName: "bus.fill",
+                        title: "Welcome to RigLog",
+                        message: "Add your RV to track service, reminders, and a resale-ready maintenance history.",
+                        primaryTitle: "Add Your First RV",
+                        primaryAction: { showAddVehicle = true },
+                        secondaryTitle: "Load Sample RV",
+                        secondaryAction: loadSample
+                    )
+                } else {
+                    dashboardList
+                }
+            }
+            .navigationTitle("Dashboard")
+            .toolbar {
+                if !vehicles.isEmpty {
+                    ToolbarItem(placement: .primaryAction) {
+                        Menu {
+                            Button("Log Service", systemImage: "plus.circle") { startAddRecord() }
+                            Button("Add Reminder", systemImage: "bell.badge") { startAddReminder() }
+                        } label: {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel("Quick add")
+                    }
+                }
+            }
+            .sheet(isPresented: $showAddVehicle) {
+                VehicleFormView()
+            }
+            .sheet(isPresented: $showAddRecord) {
+                if let vehicle = selectedVehicleForRecord ?? vehicles.first {
+                    MaintenanceRecordFormView(vehicle: vehicle)
+                }
+            }
+            .sheet(isPresented: $showAddReminder) {
+                if let vehicle = selectedVehicleForReminder ?? vehicles.first {
+                    ReminderFormView(vehicle: vehicle)
+                }
+            }
+            .sheet(item: $completingReminder) { reminder in
+                MarkCompletedSheet(reminder: reminder)
+            }
+            .sheet(isPresented: $showPaywall) {
+                PaywallView()
+            }
+        }
+    }
+
+    private var dashboardList: some View {
+        List {
+            Section {
+                SpendingSummaryCard(summary: SpendingSummaryCalculator.summarize(records: records))
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+
+            urgencySection(title: "Overdue", urgency: .overdue)
+            urgencySection(title: "Due Soon", urgency: .dueSoon)
+            urgencySection(title: "Upcoming", urgency: .upcoming)
+
+            if rankedReminders.isEmpty {
+                Section("Reminders") {
+                    Text("No upcoming maintenance. Add a reminder for roof seals, oil, or generator service.")
+                        .foregroundStyle(.secondary)
+                    Button("Add Reminder") { startAddReminder() }
+                }
+            }
+
+            Section("Quick Actions") {
+                Button("Log Service", systemImage: "wrench.and.screwdriver") { startAddRecord() }
+                Button("Add Reminder", systemImage: "bell") { startAddReminder() }
+            }
+        }
+        .listStyle(.insetGrouped)
+    }
+
+    @ViewBuilder
+    private func urgencySection(title: String, urgency: ReminderUrgency) -> some View {
+        let items = rankedReminders.filter { $0.urgency(now: Date()) == urgency }
+        if !items.isEmpty {
+            Section(title) {
+                ForEach(items, id: \.id) { reminder in
+                    ReminderUrgencyRow(reminder: reminder) {
+                        completingReminder = reminder
+                    }
+                }
+            }
+        }
+    }
+
+    private var rankedReminders: [MaintenanceReminder] {
+        reminders
+            .filter(\.hasSchedule)
+            .sorted { lhs, rhs in
+                let left = lhs.urgency()
+                let right = rhs.urgency()
+                if left != right { return left < right }
+                let leftDate = lhs.dueDate ?? .distantFuture
+                let rightDate = rhs.dueDate ?? .distantFuture
+                if leftDate != rightDate { return leftDate < rightDate }
+                let leftMiles = (lhs.dueOdometer ?? .greatestFiniteMagnitude) - (lhs.vehicle?.currentOdometer ?? 0)
+                let rightMiles = (rhs.dueOdometer ?? .greatestFiniteMagnitude) - (rhs.vehicle?.currentOdometer ?? 0)
+                return leftMiles < rightMiles
+            }
+    }
+
+    private func startAddRecord() {
+        selectedVehicleForRecord = vehicles.first
+        showAddRecord = true
+    }
+
+    private func startAddReminder() {
+        selectedVehicleForReminder = vehicles.first
+        showAddReminder = true
+    }
+
+    private func loadSample() {
+        SampleDataLoader.loadIfAllowed(
+            vehicles: vehicles,
+            isPro: store.isPro,
+            context: modelContext,
+            showPaywall: { showPaywall = true }
+        )
+    }
+}
+
+struct ReminderUrgencyRow: View {
+    let reminder: MaintenanceReminder
+    var onComplete: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Image(systemName: reminder.urgency().symbolName)
+                    .foregroundStyle(RigLogTheme.urgencyColor(reminder.urgency()))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(reminder.title)
+                        .font(.headline)
+                    Text(reminder.vehicle?.name ?? "RV")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(reminder.urgency().title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(RigLogTheme.urgencyColor(reminder.urgency()))
+            }
+
+            Text(
+                RigLogFormatters.dueDescription(
+                    dueDate: reminder.dueDate,
+                    dueOdometer: reminder.dueOdometer,
+                    currentOdometer: reminder.vehicle?.currentOdometer ?? 0,
+                    unit: reminder.vehicle?.distanceUnit ?? .miles
+                )
+            )
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+
+            Button("Mark Completed", action: onComplete)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+}

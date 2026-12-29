@@ -1,0 +1,41 @@
+{
+  "identifier" : "A7C3E91B",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "12.99",
+      "familyShareable" : false,
+      "internalID" : "B4D82F10",
+      "localizations" : [
+        {
+          "description" : "Unlock unlimited RVs and clean resale PDF exports. Pay once, own forever.",
+          "displayName" : "RigLog Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.riglog.app.pro",
+      "referenceName" : "RigLog Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "C91E04AA",
+    "_developerTeamID" : "RIGLOGTEAM",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 758035200,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
