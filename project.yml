@@ -42,6 +42,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSCameraUsageDescription: RigLog uses your camera to photograph receipts, maintenance work, and RV documents stored privately on your device.
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: RigLog attaches receipt photos and Rig Binder document photos. Photos stay on this device.
+        INFOPLIST_KEY_UIBackgroundModes: remote-notification
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
     entitlements:
@@ -49,6 +50,11 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.com.riglog.app
+        com.apple.developer.icloud-services:
+          - CloudKit
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.com.riglog.app
+        aps-environment: development
     dependencies:
       - target: RigLogWidget
         embed: true
@@ -59,6 +65,7 @@ targets:
       - sdk: UserNotifications.framework
       - sdk: PhotosUI.framework
       - sdk: UniformTypeIdentifiers.framework
+      - sdk: CloudKit.framework
     scheme:
       testTargets:
         - RigLogTests
@@ -71,6 +78,11 @@ targets:
     sources:
       - path: RigLogWidget
       - path: Shared
+      - path: RigLog/Models
+      - path: RigLog/Logic
+      - path: RigLog/Theme/Formatters.swift
+      - path: RigLog/Services/PersistenceSupport.swift
+      - path: RigLog/Services/WidgetSnapshotWriter.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.riglog.app.widget

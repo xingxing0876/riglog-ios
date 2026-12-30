@@ -5,6 +5,7 @@ import UserNotifications
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(StoreManager.self) private var store
+    @Environment(CloudSyncStatusService.self) private var syncStatus
     @Query(sort: \Vehicle.createdAt) private var vehicles: [Vehicle]
     @Query(sort: \TripChecklist.sortOrder) private var checklists: [TripChecklist]
 
@@ -86,8 +87,26 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("iCloud Sync") {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: syncStatus.isActive ? "checkmark.icloud.fill" : "icloud.slash")
+                            .foregroundStyle(syncStatus.isActive ? RigLogTheme.forest : RigLogTheme.dueSoon)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(syncStatus.title)
+                                .font(.headline)
+                            Text(syncStatus.detail)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    Text("No Account Required · Private iCloud Sync · Works Offline")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("Privacy") {
-                    Text("RigLog stores your RV profiles, maintenance logs, reminders, Rig Binder documents, checklists, and attachments on this device. There is no account, no backend, and no analytics. Purchases are handled by Apple through StoreKit.")
+                    Text("RigLog stores your RV profiles, maintenance logs, reminders, Rig Binder documents, checklists, and attachments on this device. When iCloud is available, the same private Apple ID sync keeps a backup across your devices. There is no RigLog login, no backend, and no analytics. Purchases are handled by Apple through StoreKit.")
                     Text("Nothing is uploaded to a RigLog server because RigLog does not operate one.")
                         .foregroundStyle(.secondary)
                 }
@@ -108,6 +127,7 @@ struct SettingsView: View {
                 defaultCurrencyCode = SupportedCurrency.resolvedDefault(storedCode: defaultCurrencyCode)
                 await refreshNotificationStatus()
                 await store.refresh()
+                await syncStatus.refresh()
             }
         }
     }

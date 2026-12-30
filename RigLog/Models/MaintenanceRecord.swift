@@ -3,17 +3,17 @@ import SwiftData
 
 @Model
 final class MaintenanceRecord {
-    var id: UUID
-    var title: String
-    var categoryRaw: String
-    var serviceDate: Date
-    var odometerAtService: Double
-    var generatorHoursAtService: Double
-    var cost: Double
-    var currencyCode: String
-    var isDIY: Bool
-    var serviceProvider: String
-    var notes: String
+    var id: UUID = UUID()
+    var title: String = ""
+    var categoryRaw: String = MaintenanceCategory.other.rawValue
+    var serviceDate: Date = Date()
+    var odometerAtService: Double = 0
+    var generatorHoursAtService: Double = 0
+    var cost: Double = 0
+    var currencyCode: String = SupportedCurrency.defaultCode
+    var isDIY: Bool = true
+    var serviceProvider: String = ""
+    var notes: String = ""
     @Attribute(.externalStorage)
     var receiptImageData: Data?
     var vehicle: Vehicle?
@@ -25,7 +25,7 @@ final class MaintenanceRecord {
 
     init(
         id: UUID = UUID(),
-        title: String,
+        title: String = "",
         category: MaintenanceCategory = .other,
         serviceDate: Date = Date(),
         odometerAtService: Double = 0,

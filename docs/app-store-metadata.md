@@ -22,13 +22,16 @@ Character count: 89
 
 ## Promotional Text
 
-Pay once, own forever. Log RV service, keep insurance and roadside docs in Rig Binder, run trip checklists, and export CSV/PDF anytime. No subscription, no account, no cloud.
+Pay once, own forever. Log RV service, keep insurance and roadside docs in Rig Binder, run trip checklists, and export CSV/PDF anytime. No Account Required · Private iCloud Sync · Works Offline.
 
 ## Description
 
 RigLog is the offline maintenance log built for RVs, camper vans, travel trailers, and fifth wheels.
 
 Keep every oil change, roof seal inspection, generator service, and winterization in one place. RigLog works without an account or internet connection, so your service history stays on your iPhone at the campsite, in the shop, or on the road.
+
+No Account Required · Private iCloud Sync · Works Offline
+When you are signed in to iCloud, RigLog can privately sync your garage through your Apple ID. RigLog does not create its own account.
 
 GARAGE
 • Save each RV with type, year, make, model, VIN, plate, odometer, and generator hours
@@ -70,7 +73,7 @@ HOME SCREEN WIDGET
 • See the next overdue or upcoming task for your primary RV
 
 PRIVACY AND PRICING
-RigLog does not collect data, show ads, or require a login. RigLog Pro is a one-time purchase: pay once, own forever. No subscriptions.
+RigLog does not collect data, show ads, or require a login. No Account Required · Private iCloud Sync · Works Offline. RigLog Pro is a one-time purchase: pay once, own forever. No subscriptions.
 
 ## What’s New (1.0.0)
 
@@ -81,7 +84,7 @@ First release of RigLog: RV garage, maintenance logbook, mileage and date remind
 **RigLog Privacy Policy**  
 Effective date: December 29, 2026
 
-RigLog is an offline iOS app. This policy explains what the app does with information.
+RigLog is an offline-first iOS app. This policy explains what the app does with information.
 
 ### Data we collect
 
@@ -99,7 +102,7 @@ The app stores the information you enter so it can function:
 - App preferences such as the default distance unit and default currency
 - A lightweight widget snapshot used only to display the next maintenance task
 
-This information remains in the app’s on-device database and, for the widget, in an App Group container on the same device.
+This information remains in the app’s on-device database and, for the widget, in an App Group container on the same device. If you are signed in to iCloud, RigLog may also sync this data through your private CloudKit database tied to your Apple ID. The developer does not operate a RigLog server and does not receive this data.
 
 ### Photos and files
 

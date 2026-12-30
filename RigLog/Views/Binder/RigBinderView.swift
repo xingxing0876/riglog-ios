@@ -70,7 +70,7 @@ struct RigBinderView: View {
     }
 
     private var documents: [RigDocument] {
-        vehicle.documents.sorted { $0.createdAt > $1.createdAt }
+        vehicle.documentList.sorted { $0.createdAt > $1.createdAt }
     }
 
     private func addTapped() {

@@ -3,17 +3,17 @@ import SwiftData
 
 @Model
 final class RigDocument {
-    var id: UUID
-    var title: String
-    var categoryRaw: String
-    var referenceNumber: String
+    var id: UUID = UUID()
+    var title: String = ""
+    var categoryRaw: String = DocumentCategory.other.rawValue
+    var referenceNumber: String = ""
     var expirationDate: Date?
-    var notes: String
+    var notes: String = ""
     @Attribute(.externalStorage)
     var attachmentData: Data?
     var attachmentFilename: String?
-    var attachmentIsPDF: Bool
-    var createdAt: Date
+    var attachmentIsPDF: Bool = false
+    var createdAt: Date = Date()
     var vehicle: Vehicle?
 
     var category: DocumentCategory {
@@ -38,7 +38,7 @@ final class RigDocument {
 
     init(
         id: UUID = UUID(),
-        title: String,
+        title: String = "",
         category: DocumentCategory = .other,
         referenceNumber: String = "",
         expirationDate: Date? = nil,

@@ -21,7 +21,7 @@ enum WidgetSnapshotWriter {
         let primary = resolvePrimary(from: vehicles)
         let ranked = vehicles
             .flatMap { vehicle in
-                vehicle.reminders.compactMap { reminder -> RankedReminder? in
+                vehicle.reminderList.compactMap { reminder -> RankedReminder? in
                     guard reminder.hasSchedule else { return nil }
                     return RankedReminder(vehicle: vehicle, reminder: reminder, now: now)
                 }

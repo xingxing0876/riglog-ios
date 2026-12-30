@@ -37,16 +37,16 @@ struct VehicleDetailView: View {
                     HStack {
                         Label("Documents & Equipment", systemImage: "folder.fill")
                         Spacer()
-                        Text("\(vehicle.documents.count)")
+                        Text("\(vehicle.documentList.count)")
                             .foregroundStyle(.secondary)
                     }
                 }
-                if vehicle.documents.isEmpty {
+                if vehicle.documentList.isEmpty {
                     Text("Store insurance, registration, roadside numbers, manuals, and appliance specs offline.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(vehicle.documents.sorted(by: { $0.createdAt > $1.createdAt }).prefix(3), id: \.id) { document in
+                    ForEach(vehicle.documentList.sorted(by: { $0.createdAt > $1.createdAt }).prefix(3), id: \.id) { document in
                         NavigationLink {
                             RigDocumentDetailView(document: document)
                         } label: {
@@ -68,11 +68,11 @@ struct VehicleDetailView: View {
             }
 
             Section("Reminders") {
-                if vehicle.reminders.isEmpty {
+                if vehicle.reminderList.isEmpty {
                     Text("No reminders yet.")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(vehicle.reminders.sorted(by: { $0.urgency() < $1.urgency() }), id: \.id) { reminder in
+                    ForEach(vehicle.reminderList.sorted(by: { $0.urgency() < $1.urgency() }), id: \.id) { reminder in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text(reminder.title).font(.headline)
@@ -107,7 +107,7 @@ struct VehicleDetailView: View {
             }
 
             Section("Recent Service") {
-                let recent = vehicle.records.sorted { $0.serviceDate > $1.serviceDate }
+                let recent = vehicle.recordList.sorted { $0.serviceDate > $1.serviceDate }
                 if recent.isEmpty {
                     Text("No service records yet.")
                         .foregroundStyle(.secondary)
@@ -145,7 +145,7 @@ struct VehicleDetailView: View {
         }
         .confirmationDialog("Delete this RV and its history?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete RV", role: .destructive) {
-                for reminder in vehicle.reminders {
+                for reminder in vehicle.reminderList {
                     NotificationService.shared.cancel(reminderID: reminder.id)
                 }
                 modelContext.delete(vehicle)
@@ -156,7 +156,7 @@ struct VehicleDetailView: View {
     }
 
     private func deleteReminders(at offsets: IndexSet) {
-        let sorted = vehicle.reminders.sorted(by: { $0.urgency() < $1.urgency() })
+        let sorted = vehicle.reminderList.sorted(by: { $0.urgency() < $1.urgency() })
         for index in offsets {
             let reminder = sorted[index]
             NotificationService.shared.cancel(reminderID: reminder.id)

@@ -3,15 +3,15 @@ import SwiftData
 
 @Model
 final class ChecklistItem {
-    var id: UUID
-    var title: String
-    var isChecked: Bool
-    var sortOrder: Int
+    var id: UUID = UUID()
+    var title: String = ""
+    var isChecked: Bool = false
+    var sortOrder: Int = 0
     var checklist: TripChecklist?
 
     init(
         id: UUID = UUID(),
-        title: String,
+        title: String = "",
         isChecked: Bool = false,
         sortOrder: Int = 0,
         checklist: TripChecklist? = nil

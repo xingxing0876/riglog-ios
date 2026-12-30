@@ -3,18 +3,23 @@ import SwiftData
 
 @Model
 final class TripChecklist {
-    var id: UUID
-    var title: String
-    var iconName: String
-    var subtitle: String
-    var sortOrder: Int
-    var createdAt: Date
+    var id: UUID = UUID()
+    var title: String = ""
+    var iconName: String = "checklist"
+    var subtitle: String = ""
+    var sortOrder: Int = 0
+    var createdAt: Date = Date()
 
     @Relationship(deleteRule: .cascade, inverse: \ChecklistItem.checklist)
-    var items: [ChecklistItem]
+    var items: [ChecklistItem]? = []
+
+    var itemList: [ChecklistItem] {
+        get { items ?? [] }
+        set { items = newValue }
+    }
 
     var sortedItems: [ChecklistItem] {
-        items.sorted { lhs, rhs in
+        itemList.sorted { lhs, rhs in
             if lhs.sortOrder != rhs.sortOrder { return lhs.sortOrder < rhs.sortOrder }
             return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
         }
@@ -26,7 +31,7 @@ final class TripChecklist {
 
     init(
         id: UUID = UUID(),
-        title: String,
+        title: String = "",
         iconName: String = "checklist",
         subtitle: String = "",
         sortOrder: Int = 0,
@@ -43,7 +48,7 @@ final class TripChecklist {
     }
 
     func resetChecks() {
-        for item in items {
+        for item in itemList {
             item.isChecked = false
         }
     }

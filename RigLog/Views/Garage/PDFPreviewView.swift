@@ -76,7 +76,7 @@ struct PDFPreviewView: View {
     private func regenerate() {
         let payload = PDFExportPayload(
             vehicle: vehicle,
-            records: vehicle.records,
+            records: vehicle.recordList,
             watermarked: !store.isPro
         )
         let data = PDFExportService.makePDF(payload: payload)

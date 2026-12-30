@@ -28,6 +28,10 @@
 	<string>RigLog uses your camera to photograph receipts, maintenance work, and RV documents stored privately on your device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>RigLog attaches receipt photos and Rig Binder document photos. Photos stay on this device.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

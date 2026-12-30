@@ -36,7 +36,7 @@ enum CSVExportService {
             "isDIY", "serviceProvider", "notes", "hasReceipt"
         ]))
         for vehicle in vehicles {
-            for record in vehicle.records.sorted(by: { $0.serviceDate < $1.serviceDate }) {
+            for record in vehicle.recordList.sorted(by: { $0.serviceDate < $1.serviceDate }) {
                 rows.append(csvLine([
                     record.id.uuidString,
                     vehicle.id.uuidString,
@@ -63,7 +63,7 @@ enum CSVExportService {
             "intervalMonths", "intervalDistance", "notificationsEnabled", "notes"
         ]))
         for vehicle in vehicles {
-            for reminder in vehicle.reminders.sorted(by: { $0.title < $1.title }) {
+            for reminder in vehicle.reminderList.sorted(by: { $0.title < $1.title }) {
                 rows.append(csvLine([
                     reminder.id.uuidString,
                     vehicle.id.uuidString,
@@ -87,7 +87,7 @@ enum CSVExportService {
             "expirationDate", "notes", "attachmentFilename", "attachmentIsPDF", "hasAttachment", "createdAt"
         ]))
         for vehicle in vehicles {
-            for document in vehicle.documents.sorted(by: { $0.createdAt < $1.createdAt }) {
+            for document in vehicle.documentList.sorted(by: { $0.createdAt < $1.createdAt }) {
                 rows.append(csvLine([
                     document.id.uuidString,
                     vehicle.id.uuidString,

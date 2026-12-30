@@ -3,28 +3,43 @@ import SwiftData
 
 @Model
 final class Vehicle {
-    var id: UUID
-    var name: String
-    var rvTypeRaw: String
-    var year: Int
-    var make: String
-    var model: String
-    var vin: String
-    var licensePlate: String
-    var currentOdometer: Double
-    var distanceUnitRaw: String
-    var generatorHours: Double
-    var notes: String
-    var createdAt: Date
+    var id: UUID = UUID()
+    var name: String = ""
+    var rvTypeRaw: String = RVType.classC.rawValue
+    var year: Int = 0
+    var make: String = ""
+    var model: String = ""
+    var vin: String = ""
+    var licensePlate: String = ""
+    var currentOdometer: Double = 0
+    var distanceUnitRaw: String = DistanceUnit.miles.rawValue
+    var generatorHours: Double = 0
+    var notes: String = ""
+    var createdAt: Date = Date()
 
     @Relationship(deleteRule: .cascade, inverse: \MaintenanceRecord.vehicle)
-    var records: [MaintenanceRecord]
+    var records: [MaintenanceRecord]? = []
 
     @Relationship(deleteRule: .cascade, inverse: \MaintenanceReminder.vehicle)
-    var reminders: [MaintenanceReminder]
+    var reminders: [MaintenanceReminder]? = []
 
     @Relationship(deleteRule: .cascade, inverse: \RigDocument.vehicle)
-    var documents: [RigDocument]
+    var documents: [RigDocument]? = []
+
+    var recordList: [MaintenanceRecord] {
+        get { records ?? [] }
+        set { records = newValue }
+    }
+
+    var reminderList: [MaintenanceReminder] {
+        get { reminders ?? [] }
+        set { reminders = newValue }
+    }
+
+    var documentList: [RigDocument] {
+        get { documents ?? [] }
+        set { documents = newValue }
+    }
 
     var rvType: RVType {
         get { RVType(rawValue: rvTypeRaw) ?? .classC }
@@ -44,7 +59,7 @@ final class Vehicle {
 
     init(
         id: UUID = UUID(),
-        name: String,
+        name: String = "",
         rvType: RVType = .classC,
         year: Int = Calendar.current.component(.year, from: Date()),
         make: String = "",

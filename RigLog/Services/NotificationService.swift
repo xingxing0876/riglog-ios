@@ -67,7 +67,7 @@ final class NotificationService {
     }
 
     func notifyIfMileageDue(vehicle: Vehicle) async {
-        let dueReminders = vehicle.reminders.filter { reminder in
+        let dueReminders = vehicle.reminderList.filter { reminder in
             reminder.notificationsEnabled && reminder.urgency() == .overdue && reminder.dueOdometer != nil
         }
         guard !dueReminders.isEmpty else { return }

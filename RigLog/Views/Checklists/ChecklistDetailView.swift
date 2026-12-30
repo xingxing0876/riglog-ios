@@ -131,7 +131,7 @@ struct ChecklistDetailView: View {
             return
         }
         let trimmed = InputValidator.trimmed(newItemTitle)
-        let nextOrder = (checklist.items.map(\.sortOrder).max() ?? -1) + 1
+        let nextOrder = (checklist.itemList.map(\.sortOrder).max() ?? -1) + 1
         let item = ChecklistItem(title: trimmed, sortOrder: nextOrder, checklist: checklist)
         modelContext.insert(item)
         RigLogPersistence.save(modelContext)

@@ -12,11 +12,11 @@ struct RigLogWidgetProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (RigLogWidgetEntry) -> Void) {
-        completion(RigLogWidgetEntry(date: Date(), snapshot: WidgetSnapshotStore.load()))
+        completion(RigLogWidgetEntry(date: Date(), snapshot: WidgetStoreReader.loadSnapshot()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<RigLogWidgetEntry>) -> Void) {
-        let entry = RigLogWidgetEntry(date: Date(), snapshot: WidgetSnapshotStore.load())
+        let entry = RigLogWidgetEntry(date: Date(), snapshot: WidgetStoreReader.loadSnapshot())
         let next = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date().addingTimeInterval(3600)
         completion(Timeline(entries: [entry], policy: .after(next)))
     }

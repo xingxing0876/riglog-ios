@@ -3,16 +3,16 @@ import SwiftData
 
 @Model
 final class MaintenanceReminder {
-    var id: UUID
-    var title: String
-    var categoryRaw: String
+    var id: UUID = UUID()
+    var title: String = ""
+    var categoryRaw: String = MaintenanceCategory.other.rawValue
     var dueDate: Date?
     var dueOdometer: Double?
     var intervalMonths: Int?
     var intervalDistance: Double?
-    var notificationsEnabled: Bool
-    var notes: String
-    var createdAt: Date
+    var notificationsEnabled: Bool = true
+    var notes: String = ""
+    var createdAt: Date = Date()
     var lastCompletedDate: Date?
     var lastCompletedOdometer: Double?
     var vehicle: Vehicle?
@@ -28,7 +28,7 @@ final class MaintenanceReminder {
 
     init(
         id: UUID = UUID(),
-        title: String,
+        title: String = "",
         category: MaintenanceCategory = .other,
         dueDate: Date? = nil,
         dueOdometer: Double? = nil,

@@ -13,6 +13,9 @@ struct PaywallView: View {
                         Text("RigLog Pro")
                             .font(.largeTitle.bold())
                         Text("Pay once, own forever. No subscriptions.")
+                        Text("No Account Required · Private iCloud Sync · Works Offline")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                             .font(.title3)
                             .foregroundStyle(.secondary)
                     }

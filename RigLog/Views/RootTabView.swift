@@ -41,6 +41,7 @@ struct RootTabView: View {
 #Preview {
     RootTabView()
         .environment(StoreManager())
+        .environment(CloudSyncStatusService(usesCloudKit: false))
         .modelContainer(
             for: [
                 Vehicle.self,

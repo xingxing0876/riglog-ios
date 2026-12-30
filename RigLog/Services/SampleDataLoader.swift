@@ -25,7 +25,7 @@ enum SampleDataLoader {
         let now = Date()
         let existing = try context.fetch(FetchDescriptor<Vehicle>())
         if let sample = existing.first(where: { $0.vin == sampleVIN }) {
-            if sample.documents.isEmpty {
+            if sample.documentList.isEmpty {
                 insertSampleDocuments(for: sample, calendar: calendar, now: now, context: context)
             }
             ChecklistSeeder.seedIfNeeded(context: context)
@@ -119,7 +119,7 @@ enum SampleDataLoader {
         WidgetSnapshotWriter.refresh(context: context)
 
         Task {
-            await NotificationService.shared.rescheduleAll(reminders: vehicle.reminders)
+            await NotificationService.shared.rescheduleAll(reminders: vehicle.reminderList)
         }
     }
 
