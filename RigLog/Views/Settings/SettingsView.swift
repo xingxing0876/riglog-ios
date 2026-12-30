@@ -21,26 +21,24 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Units") {
+                Section {
                     Picker("Default Distance Unit", selection: $defaultDistanceUnit) {
                         ForEach(DistanceUnit.allCases) { unit in
                             Text(unit.displayName).tag(unit.rawValue)
                         }
                     }
-                    Text("New RVs use this unit. Existing profiles keep the unit saved on each vehicle.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                     Picker("Default Currency", selection: $defaultCurrencyCode) {
                         ForEach(SupportedCurrency.allCases) { currency in
                             Text(currency.displayLabel).tag(currency.rawValue)
                         }
                     }
-                    Text("New service records use this currency. Existing records keep the currency saved on each entry.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("Units")
+                } footer: {
+                    Text("Applies to new RVs and service records. Existing entries keep their saved unit and currency.")
                 }
 
-                Section("RigLog Pro") {
+                Section {
                     LabeledContent("Status", value: store.isPro ? "Pro unlocked" : "Free")
                     if !store.isPro {
                         Button("Upgrade to RigLog Pro") { showPaywall = true }
@@ -54,12 +52,13 @@ struct SettingsView: View {
                     if let error = store.errorMessage {
                         Text(error).font(.footnote).foregroundStyle(.red)
                     }
+                } header: {
+                    Text("RigLog Pro")
+                } footer: {
                     Text("Pay once, own forever. No subscriptions.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
 
-                Section("Backup") {
+                Section {
                     Button("Prepare CSV Backup") { prepareBackup() }
                     if let backupURL {
                         ShareLink(item: backupURL, preview: SharePreview("RigLog CSV Backup", image: Image(systemName: "tablecells"))) {
@@ -69,35 +68,34 @@ struct SettingsView: View {
                     if let backupError {
                         Text(backupError).font(.footnote).foregroundStyle(.red)
                     }
-                    Text("The CSV includes vehicles, service records, reminders, Rig Binder details, and checklists. Photos and PDFs stay in the app database on this device. You can export CSV or PDF anytime.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("Backup")
+                } footer: {
+                    Text("Exports vehicles, logs, reminders, binder info, and checklists as CSV. Photos and PDFs stay in the app.")
                 }
 
-                Section("Notifications") {
+                Section {
                     LabeledContent("Permission", value: notificationStatus)
-                    Text("RigLog asks for permission when you save a reminder with alerts enabled. Notifications stay on this device.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("Notifications")
+                } footer: {
+                    Text("Alerts run locally on this device once you enable reminders.")
                 }
 
-                Section("Sample Data") {
+                Section {
                     if SampleDataLoader.hasSampleVehicle(in: vehicles) {
                         Text("Sample RV is loaded")
-                            .font(.subheadline.weight(.semibold))
                         Button("Remove Sample RV", role: .destructive) { showRemoveSampleConfirm = true }
-                        Text("Removes the sample van and its sample records, reminders, and documents. Your own RVs stay in the garage.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                     } else {
                         Button("Load Sample RV") { showSampleConfirm = true }
-                        Text("Adds a sample Class B van with service history, reminders, and Rig Binder documents for screenshots and testing.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                     }
+                } header: {
+                    Text("Sample Data")
+                } footer: {
+                    Text("Try RigLog with a sample RV. Remove it anytime without touching your own data.")
                 }
 
-                Section("iCloud Sync") {
+                Section {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: syncStatus.isActive ? "checkmark.icloud.fill" : "icloud.slash")
                             .foregroundStyle(syncStatus.isActive ? RigLogTheme.forest : RigLogTheme.dueSoon)
@@ -110,15 +108,16 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.vertical, 4)
-                    Text("No Account Required · Private iCloud Sync · Works Offline")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                } header: {
+                    Text("iCloud Sync")
+                } footer: {
+                    Text("No account required · Private iCloud sync · Works offline.")
                 }
 
-                Section("Privacy") {
-                    Text("RigLog stores your RV profiles, maintenance logs, reminders, Rig Binder documents, checklists, and attachments on this device. When iCloud is available, the same private Apple ID sync keeps a backup across your devices. There is no RigLog login, no backend, and no analytics. Purchases are handled by Apple through StoreKit.")
-                    Text("Nothing is uploaded to a RigLog server because RigLog does not operate one.")
-                        .foregroundStyle(.secondary)
+                Section {
+                    Text("Your data stays on your device and syncs privately through your Apple ID when iCloud is enabled. No RigLog account, no backend servers, and no tracking.")
+                } header: {
+                    Text("Privacy")
                 }
 
                 Section("About") {
