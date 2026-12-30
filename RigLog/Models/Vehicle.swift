@@ -17,6 +17,8 @@ final class Vehicle {
     var notes: String = ""
     var createdAt: Date = Date()
     var isSample: Bool = false
+    @Attribute(.externalStorage)
+    var coverPhotoData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \MaintenanceRecord.vehicle)
     var records: [MaintenanceRecord]? = []
@@ -78,6 +80,7 @@ final class Vehicle {
         notes: String = "",
         createdAt: Date = Date(),
         isSample: Bool = false,
+        coverPhotoData: Data? = nil,
         records: [MaintenanceRecord] = [],
         reminders: [MaintenanceReminder] = [],
         documents: [RigDocument] = []
@@ -96,6 +99,7 @@ final class Vehicle {
         self.notes = notes
         self.createdAt = createdAt
         self.isSample = isSample
+        self.coverPhotoData = coverPhotoData
         self.records = records
         self.reminders = reminders
         self.documents = documents

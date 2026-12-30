@@ -75,12 +75,12 @@ struct ChecklistRow: View {
     let checklist: TripChecklist
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
             Image(systemName: checklist.iconName)
                 .font(.title2)
                 .foregroundStyle(RigLogTheme.accent)
                 .frame(width: 32)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(checklist.title)
                     .font(.headline)
                 if !checklist.subtitle.isEmpty {
@@ -88,12 +88,15 @@ struct ChecklistRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                ProgressView(value: checklist.progress.fraction)
-                    .tint(checklist.progress.isComplete ? RigLogTheme.forest : RigLogTheme.accent)
                 Text(checklist.progress.label)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
+            Spacer(minLength: 8)
+            ChecklistProgressRing(
+                fraction: checklist.progress.fraction,
+                isComplete: checklist.progress.isComplete
+            )
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)

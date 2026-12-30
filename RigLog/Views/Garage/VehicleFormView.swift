@@ -1,5 +1,7 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct VehicleFormView: View {
     @Environment(\.modelContext) private var modelContext
@@ -19,6 +21,11 @@ struct VehicleFormView: View {
     @State private var distanceUnit: DistanceUnit = .miles
     @State private var generatorHoursText = "0"
     @State private var notes = ""
+    @State private var coverPhotoData: Data?
+    @State private var coverPickerItem: PhotosPickerItem?
+    @State private var showCoverCamera = false
+    @State private var showCoverCameraUnavailable = false
+    @State private var coverPhotoError: String?
     @State private var hasAttemptedSubmit = false
     @State private var nameTouched = false
     @State private var odometerTouched = false
@@ -32,6 +39,45 @@ struct VehicleFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Cover Photo") {
+                    if let coverPhotoData, let image = UIImage(data: coverPhotoData) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 140)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .accessibilityLabel("Cover photo")
+                    }
+
+                    Button {
+                        takeCoverPhotoTapped()
+                    } label: {
+                        Label("Take Photo", systemImage: "camera")
+                    }
+
+                    PhotosPicker(selection: $coverPickerItem, matching: .images, photoLibrary: .shared()) {
+                        Label(coverPhotoData == nil ? "Choose from Library" : "Replace from Library", systemImage: "photo.on.rectangle")
+                    }
+                    .onChange(of: coverPickerItem) { _, newItem in
+                        Task { await loadCoverPhoto(newItem) }
+                    }
+
+                    if coverPhotoData != nil {
+                        Button("Remove", role: .destructive) {
+                            coverPhotoData = nil
+                            coverPickerItem = nil
+                            coverPhotoError = nil
+                        }
+                    }
+
+                    if let coverPhotoError {
+                        Text(coverPhotoError)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
+                }
+
                 Section("Identity") {
                     TextField("RV Name", text: $name)
                         .onChange(of: name) { _, _ in
@@ -154,6 +200,23 @@ struct VehicleFormView: View {
                 }
             }
             .rigLogKeyboardDismiss()
+            .fullScreenCover(isPresented: $showCoverCamera) {
+                CameraPicker(
+                    onCapture: { data in
+                        coverPhotoData = data
+                        coverPickerItem = nil
+                        coverPhotoError = nil
+                        showCoverCamera = false
+                    },
+                    onCancel: { showCoverCamera = false }
+                )
+                .ignoresSafeArea()
+            }
+            .alert("Camera Unavailable", isPresented: $showCoverCameraUnavailable) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Camera capture requires a physical iPhone. Use Choose from Library to pick a cover photo on Simulator.")
+            }
             .onAppear {
                 populate()
                 formReady = true
@@ -188,8 +251,32 @@ struct VehicleFormView: View {
             distanceUnit = vehicle.distanceUnit
             generatorHoursText = String(format: "%.1f", vehicle.generatorHours)
             notes = vehicle.notes
+            coverPhotoData = vehicle.coverPhotoData
         } else {
             distanceUnit = DistanceUnit(rawValue: defaultDistanceUnit) ?? .miles
+        }
+    }
+
+    private func takeCoverPhotoTapped() {
+        if CameraCaptureSupport.isCameraAvailable {
+            showCoverCamera = true
+        } else {
+            showCoverCameraUnavailable = true
+        }
+    }
+
+    @MainActor
+    private func loadCoverPhoto(_ item: PhotosPickerItem?) async {
+        coverPhotoError = nil
+        guard let item else { return }
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self) else {
+                coverPhotoError = "The selected photo could not be loaded."
+                return
+            }
+            coverPhotoData = ImageCompressor.jpegData(from: data) ?? data
+        } catch {
+            coverPhotoError = error.localizedDescription
         }
     }
 
@@ -216,6 +303,7 @@ struct VehicleFormView: View {
         target.distanceUnit = distanceUnit
         target.generatorHours = hours
         target.notes = notes
+        target.coverPhotoData = coverPhotoData
 
         RigLogPersistence.save(modelContext)
         dismiss()

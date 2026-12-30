@@ -18,6 +18,8 @@ struct DashboardView: View {
     @State private var selectedVehicleForRecord: Vehicle?
     @State private var selectedVehicleForReminder: Vehicle?
     @State private var showRemoveSampleConfirm = false
+    @State private var featuredVehicleID: UUID?
+    @State private var showOdometer = false
 
     var body: some View {
         NavigationStack {
@@ -66,8 +68,22 @@ struct DashboardView: View {
             .sheet(item: $completingReminder) { reminder in
                 MarkCompletedSheet(reminder: reminder)
             }
+            .sheet(isPresented: $showOdometer) {
+                if let vehicle = featuredVehicle {
+                    OdometerUpdateSheet(vehicle: vehicle)
+                }
+            }
             .sheet(isPresented: $showPaywall) {
                 PaywallView()
+            }
+            .onAppear {
+                if featuredVehicleID == nil {
+                    featuredVehicleID = vehicles.first?.id
+                }
+            }
+            .onChange(of: vehicles.map(\.id)) { _, ids in
+                if let featuredVehicleID, ids.contains(featuredVehicleID) { return }
+                self.featuredVehicleID = ids.first
             }
             .confirmationDialog("Remove the sample RV?", isPresented: $showRemoveSampleConfirm, titleVisibility: .visible) {
                 Button("Remove Sample RV", role: .destructive) { removeSample() }
@@ -99,6 +115,19 @@ struct DashboardView: View {
             if SampleDataLoader.hasSampleVehicle(in: vehicles) {
                 Section {
                     sampleModeBanner
+                }
+            }
+
+            if let vehicle = featuredVehicle {
+                Section {
+                    VehicleCoverCard(
+                        vehicle: vehicle,
+                        vehicles: vehicles,
+                        selectedVehicleID: $featuredVehicleID,
+                        onUpdateReadings: { showOdometer = true }
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
             }
 
@@ -196,13 +225,20 @@ struct DashboardView: View {
         return "\(documents.count) stored across the garage"
     }
 
+    private var featuredVehicle: Vehicle? {
+        if let featuredVehicleID, let match = vehicles.first(where: { $0.id == featuredVehicleID }) {
+            return match
+        }
+        return vehicles.first
+    }
+
     private func startAddRecord() {
-        selectedVehicleForRecord = vehicles.first
+        selectedVehicleForRecord = featuredVehicle
         showAddRecord = true
     }
 
     private func startAddReminder() {
-        selectedVehicleForReminder = vehicles.first
+        selectedVehicleForReminder = featuredVehicle
         showAddReminder = true
     }
 
@@ -258,11 +294,15 @@ struct ReminderUrgencyRow: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
 
-            Button("Mark Completed", action: onComplete)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+            Button(action: onComplete) {
+                Label("Mark Completed", systemImage: "checkmark")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(RigLogTheme.forest)
+            .controlSize(.regular)
         }
         .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
     }
 }

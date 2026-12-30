@@ -12,6 +12,7 @@ final class CloudKitModelCompatibilityTests: XCTestCase {
         XCTAssertEqual(vehicle.documentList.count, 0)
         XCTAssertFalse(vehicle.isSample)
         XCTAssertFalse(vehicle.isSampleVehicle)
+        XCTAssertNil(vehicle.coverPhotoData)
 
         let record = MaintenanceRecord()
         XCTAssertEqual(record.title, "")
@@ -91,5 +92,26 @@ final class CloudKitModelCompatibilityTests: XCTestCase {
         let context = ModelContext(container)
         context.insert(Vehicle(name: "Local Van"))
         XCTAssertNoThrow(try context.save())
+    }
+
+    @MainActor
+    func testVehicleCoverPhotoDefaultsToNilAndPersists() throws {
+        let container = try RigLogSchema.makeInMemoryContainer()
+        let context = ModelContext(container)
+
+        let vehicle = Vehicle(name: "Cover Coach")
+        XCTAssertNil(vehicle.coverPhotoData)
+        context.insert(vehicle)
+        try context.save()
+
+        let stored = try XCTUnwrap(try context.fetch(FetchDescriptor<Vehicle>()).first)
+        XCTAssertNil(stored.coverPhotoData)
+
+        let photo = Data([0xFF, 0xD8, 0xFF, 0xD9])
+        stored.coverPhotoData = photo
+        try context.save()
+
+        let updated = try XCTUnwrap(try context.fetch(FetchDescriptor<Vehicle>()).first)
+        XCTAssertEqual(updated.coverPhotoData, photo)
     }
 }

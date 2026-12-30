@@ -102,10 +102,7 @@ struct GarageRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: vehicle.rvType.symbolName)
-                .font(.title2)
-                .foregroundStyle(RigLogTheme.accent)
-                .frame(width: 32)
+            VehicleCoverThumbnail(vehicle: vehicle)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text(vehicle.name)

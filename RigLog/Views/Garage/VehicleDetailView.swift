@@ -18,6 +18,13 @@ struct VehicleDetailView: View {
 
     var body: some View {
         List {
+            Section {
+                VehicleCoverBanner(vehicle: vehicle)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+
             Section("Profile") {
                 LabeledContent("Type", value: vehicle.rvType.rawValue)
                 LabeledContent("Year / Make / Model", value: vehicle.yearMakeModel)
@@ -91,14 +98,19 @@ struct VehicleDetailView: View {
                             )
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            HStack {
-                                Button("Mark Completed") { completingReminder = reminder }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-                                Button("Edit") { editingReminder = reminder }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
+                            Button {
+                                completingReminder = reminder
+                            } label: {
+                                Label("Mark Completed", systemImage: "checkmark")
+                                    .font(.body.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
                             }
+                            .buttonStyle(.borderedProminent)
+                            .tint(RigLogTheme.forest)
+                            .controlSize(.regular)
+                            Button("Edit") { editingReminder = reminder }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
                         }
                         .padding(.vertical, 4)
                     }

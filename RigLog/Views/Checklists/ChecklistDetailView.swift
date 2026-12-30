@@ -16,16 +16,22 @@ struct ChecklistDetailView: View {
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    if !checklist.subtitle.isEmpty {
-                        Text(checklist.subtitle)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                HStack(alignment: .center, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if !checklist.subtitle.isEmpty {
+                            Text(checklist.subtitle)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Text(checklist.progress.label)
+                            .font(.subheadline.weight(.semibold))
                     }
-                    ProgressView(value: checklist.progress.fraction)
-                        .tint(RigLogTheme.accent)
-                    Text(checklist.progress.label)
-                        .font(.subheadline.weight(.semibold))
+                    Spacer(minLength: 8)
+                    ChecklistProgressRing(
+                        fraction: checklist.progress.fraction,
+                        isComplete: checklist.progress.isComplete,
+                        size: 64
+                    )
                 }
                 .padding(.vertical, 4)
 
