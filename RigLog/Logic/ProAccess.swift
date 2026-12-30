@@ -21,4 +21,15 @@ enum ProAccess {
     static func requiresPaywallToAddDocument(currentCount: Int, isPro: Bool) -> Bool {
         !canAddDocument(currentCount: currentCount, isPro: isPro)
     }
+
+    static func billableVehicleCount(_ vehicles: [Vehicle]) -> Int {
+        vehicles.filter { !$0.isSampleVehicle }.count
+    }
+
+    static func billableDocumentCount(_ documents: [RigDocument]) -> Int {
+        documents.filter { document in
+            guard let vehicle = document.vehicle else { return true }
+            return !vehicle.isSampleVehicle
+        }.count
+    }
 }

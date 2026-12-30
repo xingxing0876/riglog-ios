@@ -80,7 +80,7 @@ struct GarageView: View {
     }
 
     private func addVehicleTapped() {
-        if ProAccess.requiresPaywallToAddVehicle(currentCount: vehicles.count, isPro: store.isPro) {
+        if ProAccess.requiresPaywallToAddVehicle(currentCount: ProAccess.billableVehicleCount(vehicles), isPro: store.isPro) {
             showPaywall = true
         } else {
             showAddVehicle = true
@@ -107,8 +107,18 @@ struct GarageRow: View {
                 .foregroundStyle(RigLogTheme.accent)
                 .frame(width: 32)
             VStack(alignment: .leading, spacing: 4) {
-                Text(vehicle.name)
-                    .font(.headline)
+                HStack(spacing: 8) {
+                    Text(vehicle.name)
+                        .font(.headline)
+                    if vehicle.isSampleVehicle {
+                        Text("Sample")
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(RigLogTheme.sand, in: Capsule())
+                            .foregroundStyle(RigLogTheme.forest)
+                    }
+                }
                 Text(vehicle.yearMakeModel)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

@@ -2,7 +2,28 @@ import Foundation
 import SwiftData
 
 enum SampleDataLoader {
-    static let sampleVIN = "1FDWE35S98DA12345"
+    static let sampleVIN = SampleVehicleIdentity.vin
+    static let sampleName = SampleVehicleIdentity.name
+
+    static func isSampleVehicle(_ vehicle: Vehicle) -> Bool {
+        vehicle.isSampleVehicle
+    }
+
+    static func hasSampleVehicle(in vehicles: [Vehicle]) -> Bool {
+        vehicles.contains(where: isSampleVehicle)
+    }
+
+    @MainActor
+    static func removeSampleVehicles(from vehicles: [Vehicle], context: ModelContext) {
+        let samples = vehicles.filter(isSampleVehicle)
+        for vehicle in samples {
+            for reminder in vehicle.reminderList {
+                NotificationService.shared.cancel(reminderID: reminder.id)
+            }
+            context.delete(vehicle)
+        }
+        RigLogPersistence.save(context)
+    }
 
     @MainActor
     static func loadIfAllowed(
@@ -11,11 +32,9 @@ enum SampleDataLoader {
         context: ModelContext,
         showPaywall: () -> Void
     ) {
-        let alreadyLoaded = vehicles.contains { $0.vin == sampleVIN }
-        if !alreadyLoaded && ProAccess.requiresPaywallToAddVehicle(currentCount: vehicles.count, isPro: isPro) {
-            showPaywall()
-            return
-        }
+        // Sample RVs do not count toward the free-tier vehicle limit.
+        _ = isPro
+        _ = showPaywall
         try? loadSampleRV(into: context)
     }
 
@@ -24,7 +43,8 @@ enum SampleDataLoader {
         let calendar = Calendar.current
         let now = Date()
         let existing = try context.fetch(FetchDescriptor<Vehicle>())
-        if let sample = existing.first(where: { $0.vin == sampleVIN }) {
+        if let sample = existing.first(where: isSampleVehicle) {
+            sample.isSample = true
             if sample.documentList.isEmpty {
                 insertSampleDocuments(for: sample, calendar: calendar, now: now, context: context)
             }
@@ -34,17 +54,18 @@ enum SampleDataLoader {
         }
 
         let vehicle = Vehicle(
-            name: "Wanderer",
+            name: sampleName,
             rvType: .classB,
             year: 2019,
             make: "Winnebago",
             model: "Travato 59K",
-            vin: "1FDWE35S98DA12345",
+            vin: sampleVIN,
             licensePlate: "RV-2048",
             currentOdometer: 42850,
             distanceUnit: .miles,
             generatorHours: 312,
-            notes: "Weekend camper van. Roof resealed last spring. Prefer OEM filters."
+            notes: "Weekend camper van. Roof resealed last spring. Prefer OEM filters.",
+            isSample: true
         )
         context.insert(vehicle)
 

@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var backupError: String?
     @State private var notificationStatus = "Checking…"
     @State private var showSampleConfirm = false
+    @State private var showRemoveSampleConfirm = false
 
     var body: some View {
         NavigationStack {
@@ -81,10 +82,19 @@ struct SettingsView: View {
                 }
 
                 Section("Sample Data") {
-                    Button("Load Sample RV") { showSampleConfirm = true }
-                    Text("Adds a sample Class B van with service history, reminders, and Rig Binder documents for screenshots and testing.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    if SampleDataLoader.hasSampleVehicle(in: vehicles) {
+                        Text("Sample RV is loaded")
+                            .font(.subheadline.weight(.semibold))
+                        Button("Remove Sample RV", role: .destructive) { showRemoveSampleConfirm = true }
+                        Text("Removes the sample van and its sample records, reminders, and documents. Your own RVs stay in the garage.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Button("Load Sample RV") { showSampleConfirm = true }
+                        Text("Adds a sample Class B van with service history, reminders, and Rig Binder documents for screenshots and testing.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("iCloud Sync") {
@@ -123,6 +133,11 @@ struct SettingsView: View {
             .confirmationDialog("Load the sample RV?", isPresented: $showSampleConfirm, titleVisibility: .visible) {
                 Button("Load Sample RV") { loadSample() }
             }
+            .confirmationDialog("Remove the sample RV?", isPresented: $showRemoveSampleConfirm, titleVisibility: .visible) {
+                Button("Remove Sample RV", role: .destructive) { removeSample() }
+            } message: {
+                Text("This deletes the sample RV and its sample service history, reminders, and documents. Your own RVs and checklists stay.")
+            }
             .task {
                 defaultCurrencyCode = SupportedCurrency.resolvedDefault(storedCode: defaultCurrencyCode)
                 await refreshNotificationStatus()
@@ -140,6 +155,10 @@ struct SettingsView: View {
             backupURL = nil
             backupError = error.localizedDescription
         }
+    }
+
+    private func removeSample() {
+        SampleDataLoader.removeSampleVehicles(from: vehicles, context: modelContext)
     }
 
     private func loadSample() {

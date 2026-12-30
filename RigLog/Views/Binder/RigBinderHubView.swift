@@ -15,7 +15,7 @@ struct RigBinderHubView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Free Rig Binder includes 3 documents.")
                             .font(.subheadline.weight(.semibold))
-                        Text("\(documents.count) of \(ProAccess.freeDocumentLimit) used. Upgrade once to keep every policy, manual, and spec sheet offline.")
+                        Text("\(ProAccess.billableDocumentCount(documents)) of \(ProAccess.freeDocumentLimit) used. Upgrade once to keep every policy, manual, and spec sheet offline.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Button("See RigLog Pro") { showPaywall = true }

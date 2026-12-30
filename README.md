@@ -34,7 +34,7 @@ Then in Xcode:
 6. Choose an iPhone simulator running iOS 17 or later.
 7. Press **Run**.
 
-On first launch, RigLog seeds four trip and seasonal checklists. Use **Load Sample RV** on Dashboard, Logbook, Garage, or Settings to populate a Class B van with service history, reminders, and Rig Binder documents.
+On first launch, RigLog seeds four trip and seasonal checklists. Use **Load Sample RV** on Dashboard, Logbook, Garage, or Settings to populate a Class B van with service history, reminders, and Rig Binder documents. While the sample RV is loaded, Dashboard shows **Sample RV Mode** with **Add My RV** and **Remove Sample**. Settings can also remove the sample RV. Sample data does not count toward the free garage or Rig Binder limits.
 
 ### StoreKit testing
 

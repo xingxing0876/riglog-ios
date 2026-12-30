@@ -16,6 +16,7 @@ final class Vehicle {
     var generatorHours: Double = 0
     var notes: String = ""
     var createdAt: Date = Date()
+    var isSample: Bool = false
 
     @Relationship(deleteRule: .cascade, inverse: \MaintenanceRecord.vehicle)
     var records: [MaintenanceRecord]? = []
@@ -57,6 +58,11 @@ final class Vehicle {
         return parts.isEmpty ? "RV details not set" : parts.joined(separator: " ")
     }
 
+    /// Sample RVs are flagged on create. Older sample loads are recognized by the original name and VIN.
+    var isSampleVehicle: Bool {
+        isSample || (vin == SampleVehicleIdentity.vin && name == SampleVehicleIdentity.name)
+    }
+
     init(
         id: UUID = UUID(),
         name: String = "",
@@ -71,6 +77,7 @@ final class Vehicle {
         generatorHours: Double = 0,
         notes: String = "",
         createdAt: Date = Date(),
+        isSample: Bool = false,
         records: [MaintenanceRecord] = [],
         reminders: [MaintenanceReminder] = [],
         documents: [RigDocument] = []
@@ -88,10 +95,16 @@ final class Vehicle {
         self.generatorHours = generatorHours
         self.notes = notes
         self.createdAt = createdAt
+        self.isSample = isSample
         self.records = records
         self.reminders = reminders
         self.documents = documents
     }
+}
+
+enum SampleVehicleIdentity {
+    static let vin = "1FDWE35S98DA12345"
+    static let name = "Wanderer"
 }
 
 extension String {

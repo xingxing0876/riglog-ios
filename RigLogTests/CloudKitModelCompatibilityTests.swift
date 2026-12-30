@@ -10,6 +10,8 @@ final class CloudKitModelCompatibilityTests: XCTestCase {
         XCTAssertEqual(vehicle.recordList.count, 0)
         XCTAssertEqual(vehicle.reminderList.count, 0)
         XCTAssertEqual(vehicle.documentList.count, 0)
+        XCTAssertFalse(vehicle.isSample)
+        XCTAssertFalse(vehicle.isSampleVehicle)
 
         let record = MaintenanceRecord()
         XCTAssertEqual(record.title, "")

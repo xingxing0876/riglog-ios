@@ -266,7 +266,7 @@ struct RigDocumentFormView: View {
     }
 
     private func save() {
-        if document == nil && ProAccess.requiresPaywallToAddDocument(currentCount: allDocuments.count, isPro: store.isPro) {
+        if document == nil && !vehicle.isSampleVehicle && ProAccess.requiresPaywallToAddDocument(currentCount: ProAccess.billableDocumentCount(allDocuments), isPro: store.isPro) {
             showPaywall = true
             return
         }

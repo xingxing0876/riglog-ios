@@ -28,7 +28,7 @@ struct RigBinderView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("Free Rig Binder includes 3 documents.")
                                     .font(.subheadline.weight(.semibold))
-                                Text("\(allDocuments.count) of \(ProAccess.freeDocumentLimit) used across your garage. Upgrade once for unlimited storage.")
+                                Text("\(ProAccess.billableDocumentCount(allDocuments)) of \(ProAccess.freeDocumentLimit) used across your garage. Upgrade once for unlimited storage.")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                                 Button("See RigLog Pro") { showPaywall = true }
@@ -74,7 +74,7 @@ struct RigBinderView: View {
     }
 
     private func addTapped() {
-        if ProAccess.requiresPaywallToAddDocument(currentCount: allDocuments.count, isPro: store.isPro) {
+        if !vehicle.isSampleVehicle && ProAccess.requiresPaywallToAddDocument(currentCount: ProAccess.billableDocumentCount(allDocuments), isPro: store.isPro) {
             showPaywall = true
         } else {
             showAdd = true

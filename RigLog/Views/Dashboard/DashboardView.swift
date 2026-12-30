@@ -17,6 +17,7 @@ struct DashboardView: View {
     @State private var completingReminder: MaintenanceReminder?
     @State private var selectedVehicleForRecord: Vehicle?
     @State private var selectedVehicleForReminder: Vehicle?
+    @State private var showRemoveSampleConfirm = false
 
     var body: some View {
         NavigationStack {
@@ -68,11 +69,39 @@ struct DashboardView: View {
             .sheet(isPresented: $showPaywall) {
                 PaywallView()
             }
+            .confirmationDialog("Remove the sample RV?", isPresented: $showRemoveSampleConfirm, titleVisibility: .visible) {
+                Button("Remove Sample RV", role: .destructive) { removeSample() }
+            } message: {
+                Text("This deletes the sample RV and its sample service history, reminders, and documents. Your own RVs and checklists stay.")
+            }
         }
+    }
+
+    private var sampleModeBanner: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Sample RV Mode", systemImage: "sparkles")
+                .font(.headline)
+            Text("You’re exploring RigLog with a sample Class B van. Add your own RV whenever you’re ready, or remove the sample data.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Button("Add My RV") { addMyRVFromSample() }
+                    .buttonStyle(.borderedProminent)
+                Button("Remove Sample") { showRemoveSampleConfirm = true }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .padding(.vertical, 6)
     }
 
     private var dashboardList: some View {
         List {
+            if SampleDataLoader.hasSampleVehicle(in: vehicles) {
+                Section {
+                    sampleModeBanner
+                }
+            }
+
             Section {
                 SpendingSummaryCard(summary: SpendingSummaryCalculator.summarize(records: records))
                     .listRowInsets(EdgeInsets())
@@ -184,6 +213,15 @@ struct DashboardView: View {
             context: modelContext,
             showPaywall: { showPaywall = true }
         )
+    }
+
+    private func removeSample() {
+        SampleDataLoader.removeSampleVehicles(from: vehicles, context: modelContext)
+    }
+
+    private func addMyRVFromSample() {
+        SampleDataLoader.removeSampleVehicles(from: vehicles, context: modelContext)
+        showAddVehicle = true
     }
 }
 
